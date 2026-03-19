@@ -1,0 +1,58 @@
+{
+  "_how_to_use": "You never need to edit this file manually. Just tell Claude what you want in plain language and it will update this file automatically. Examples below.",
+
+  "_examples": [
+    "Make it blue and add the Acme Corp logo from https://acme.com/logo.png",
+    "The report is for client Acme Corp, prepared by Agency XYZ, in Spanish",
+    "Use brand color #FF6B35, dark theme, only include Google Ads and organic",
+    "Save these settings for next time"
+  ],
+
+  "client_name": "Your Client Name",
+  "agency_name": "Your Agency Name",
+
+  "logo_path": "./logo.png",
+  "logo_url": "",
+
+  "brand_color": "#0F6E56",
+  "secondary_color": "#1D9E75",
+
+  "report_language": "en",
+  "report_period": "auto",
+
+  "currency": "EUR",
+
+  "channels": [
+    "google_ads",
+    "meta_ads",
+    "linkedin_ads",
+    "ga4",
+    "search_console"
+  ],
+
+  "targets": {
+    "cpa": null,
+    "roas": null,
+    "organic_sessions_weekly": null,
+    "trial_conversion_rate": null
+  },
+
+  "report_sections": {
+    "executive_summary": true,
+    "channel_performance": true,
+    "key_findings": true,
+    "recommended_actions": true,
+    "appendix_raw_data": false
+  },
+
+  "style": {
+    "theme": "light",
+    "cover_style": "full_color",
+    "page_size": "A4"
+  },
+
+  "contacts": {
+    "client_contact": "",
+    "agency_contact": ""
+  }
+}
