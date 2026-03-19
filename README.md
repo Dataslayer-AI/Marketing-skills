@@ -1,8 +1,18 @@
-# Dataslayer Skills for Claude Code
+# Dataslayer Marketing Skills for Claude Code
 
 **The only marketing skills that work with real data.** Connect Claude to your actual Google Ads, GA4, Search Console, Meta Ads, LinkedIn Ads and 50+ platforms — no copy-pasting, no exports, no manual work.
 
 Works with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
+
+---
+
+## What is Dataslayer
+
+[Dataslayer](https://dataslayer.ai) is a marketing data integration platform trusted by 2,000+ companies worldwide. It connects 50+ marketing platforms — Google Ads, Meta Ads, LinkedIn Ads, GA4, Search Console, TikTok Ads, and more — to destinations like Google Sheets, Looker Studio, BigQuery, Snowflake, and Excel.
+
+Built by [Softpoint](https://dataslayer.ai/about-us), Dataslayer is ISO 27001 and ISO 27701 certified, independently audited for security and privacy.
+
+The [Dataslayer MCP](https://dataslayer.ai/mcp) is what makes these skills different: it gives Claude Code direct, live access to your marketing data — no exports, no copy-pasting, no stale CSVs.
 
 ---
 
@@ -214,24 +224,39 @@ Real reason: Never got value. Price was the excuse, not the cause."
 
 ## Installation
 
-### Option 1: CLI (recommended)
+These skills work in two environments. Choose the one that matches how you use Claude.
+
+### On claude.ai (web, desktop, or mobile app)
+
+Upload the zip file directly — no terminal needed.
+
+1. Download **[dataslayer-skills.zip](https://github.com/Dataslayer-AI/Marketing-skills/releases)**
+2. Go to [claude.ai](https://claude.ai) → Settings → Skills
+3. Click **Upload skill** and select the zip file
+4. Done — the skills are available in every conversation
+
+No installation. No command line. Just upload and start using them.
+
+---
+
+### With Claude Code (terminal — for developers)
+
+If you use [Claude Code](https://docs.anthropic.com/en/docs/claude-code):
 
 ```bash
-npx skills add dataslayer/skills
+# Option A — CLI
+npx skills add Dataslayer-AI/Marketing-skills
+
+# Option B — Clone and copy
+git clone https://github.com/Dataslayer-AI/Marketing-skills.git
+cp -r Marketing-skills/skills/* .agents/skills/
+cp -r Marketing-skills/agents/* .agents/
 ```
 
-### Option 2: Clone and copy
-
-```bash
-git clone https://github.com/dataslayer/skills.git
-cp -r skills/skills/* .agents/skills/
-cp -r skills/agents/* .agents/
-```
-
-### Option 3: Claude Code plugin
+Or via the Claude Code plugin system:
 
 ```
-/plugin marketplace add dataslayer/skills
+/plugin marketplace add Dataslayer-AI/Marketing-skills
 /plugin install dataslayer-skills
 ```
 
