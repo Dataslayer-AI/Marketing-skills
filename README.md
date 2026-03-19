@@ -6,13 +6,81 @@ Works with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor
 
 ---
 
+## Table of contents
+
+- [Installation](#installation)
+- [Requirements](#requirements)
+- [What is Dataslayer](#what-is-dataslayer)
+- [Why this is different](#why-this-is-different-from-every-other-marketing-skills-repo)
+- [Skills overview](#skills-overview)
+- [ds-brain](#ds-brain)
+- [ds-report-pdf](#ds-report-pdf)
+- [ds-paid-audit](#ds-paid-audit)
+- [ds-channel-report](#ds-channel-report)
+- [ds-seo-weekly](#ds-seo-weekly)
+- [ds-content-perf](#ds-content-perf)
+- [ds-churn-signals](#ds-churn-signals)
+- [Quick start](#quick-start)
+- [Supported platforms](#supported-platforms)
+- [Contributing](#contributing)
+
+---
+
+## Installation
+
+These skills work in two environments. Choose the one that matches how you use Claude.
+
+### On claude.ai (web, desktop, or mobile app)
+
+Upload the zip file directly — no terminal needed.
+
+1. Download **[dataslayer-skills.zip](https://github.com/Dataslayer-AI/Marketing-skills/releases)**
+2. Go to [claude.ai](https://claude.ai) → Settings → Skills
+3. Click **Upload skill** and select the zip file
+4. Done — the skills are available in every conversation
+
+No installation. No command line. Just upload and start using them.
+
+---
+
+### With Claude Code (terminal — for developers)
+
+If you use [Claude Code](https://docs.anthropic.com/en/docs/claude-code):
+```bash
+# Option A — CLI
+npx skills add Dataslayer-AI/Marketing-skills
+
+# Option B — Clone and copy
+git clone https://github.com/Dataslayer-AI/Marketing-skills.git
+cp -r Marketing-skills/skills/* .agents/skills/
+cp -r Marketing-skills/agents/* .agents/
+```
+
+Or via the Claude Code plugin system:
+```
+/plugin marketplace add Dataslayer-AI/Marketing-skills
+/plugin install dataslayer-skills
+```
+
+---
+
+## Requirements
+
+1. **A Dataslayer account** — [sign up free](https://app.dataslayer.ai/signup)
+2. **Dataslayer MCP installed** — [setup guide](https://dataslayer.ai/mcp) (~5 minutes)
+3. **Claude Code** or any agent that supports the Agent Skills spec
+
+The Advanced plan or higher is required for MCP access.
+
+---
+
 ## What is Dataslayer
 
 [Dataslayer](https://dataslayer.ai) is a marketing data integration platform trusted by 2,000+ companies worldwide. It connects 50+ marketing platforms — Google Ads, Meta Ads, LinkedIn Ads, GA4, Search Console, TikTok Ads, and more — to destinations like Google Sheets, Looker Studio, BigQuery, Snowflake, and Excel.
 
 Built by [Softpoint](https://dataslayer.ai/about-us), Dataslayer is ISO 27001 and ISO 27701 certified, independently audited for security and privacy.
 
-The [Dataslayer MCP](https://dataslayer.ai/mcp) is what makes these skills different: it gives Claude Code direct, live access to your marketing data — no exports, no copy-pasting, no stale CSVs.
+The [Dataslayer MCP](https://dataslayer.ai/mcp) is what makes these skills different: it gives Claude direct, live access to your marketing data — no exports, no copy-pasting, no stale CSVs.
 
 ---
 
@@ -23,7 +91,6 @@ Every other marketing skills repository gives Claude instructions on *how* to an
 > "Sure! Please paste your campaign data below..."
 
 These skills connect directly to the [Dataslayer MCP](https://dataslayer.ai/mcp). Claude fetches your real data automatically. No CSV exports. No copy-pasting. No context window limits.
-
 ```
 # Every other skills repo:
 You:   "Audit my Google Ads campaigns"
@@ -57,7 +124,6 @@ Claude: [fetches live data] "Your Europe campaign has a CPA of €84
 > **No other marketing skills repository does this today.**
 
 `ds-brain` launches four specialized subagents simultaneously. While every other skill analyzes one channel at a time, `ds-brain` runs paid, organic, content, and retention in parallel — and then finds the connections between them.
-
 ```
 You: "Give me the full picture"
 
@@ -91,14 +157,12 @@ One command. Four agents running simultaneously. One clear priority for the week
 ### Fully customizable in plain English
 
 You never touch a config file unless you want to. Just tell Claude what you need:
-
 ```
 "Generate the monthly report for Acme Corp.
 Use their logo from https://acmecorp.com/logo.png,
 brand color #1B2F6E, report in Spanish,
 footer should say Prepared by Agency XYZ."
 ```
-
 ```
 "Make it darker blue"
 "Remove the retention section, not relevant for this client"
@@ -133,7 +197,6 @@ Every preference is applied immediately and remembered for the rest of the sessi
 | Targets | "Our CPA target is €45" — shown as benchmark in tables |
 
 ### The agency workflow
-
 ```
 Step 1: "Give me the full picture"
         → ds-brain analyzes everything in parallel
@@ -149,13 +212,11 @@ Two commands. Zero manual work. One PDF ready to send.
 ### Saving client settings
 
 Once you have the right setup for a client, say:
-
 ```
 "Save these settings for Acme Corp"
 ```
 
 Claude writes `dataslayer-config.json` automatically. Next month:
-
 ```
 "Monthly report for Acme Corp"
 ```
@@ -167,7 +228,6 @@ That's it. Logo, colors, language, channels — all remembered.
 ## ds-paid-audit
 
 Deep-dive into paid media campaigns. Detects budget traps, audience mismatches, creative fatigue, and conversion tracking issues.
-
 ```
 You: "Audit my paid campaigns"
 
@@ -213,7 +273,6 @@ Separates content into four categories: stars (high traffic + high conversion), 
 ## ds-churn-signals
 
 Red / Amber / Green risk scoring for every active paid account. Surfaces MRR at risk before accounts cancel. Distinguishes between stated cancellation reason and real reason based on usage data.
-
 ```
 "Stated reason: Too expensive
 Usage data: 3 queries in 90 days, never ran a report
@@ -222,58 +281,7 @@ Real reason: Never got value. Price was the excuse, not the cause."
 
 ---
 
-## Installation
-
-These skills work in two environments. Choose the one that matches how you use Claude.
-
-### On claude.ai (web, desktop, or mobile app)
-
-Upload the zip file directly — no terminal needed.
-
-1. Download **[dataslayer-skills.zip](https://github.com/Dataslayer-AI/Marketing-skills/releases)**
-2. Go to [claude.ai](https://claude.ai) → Settings → Skills
-3. Click **Upload skill** and select the zip file
-4. Done — the skills are available in every conversation
-
-No installation. No command line. Just upload and start using them.
-
----
-
-### With Claude Code (terminal — for developers)
-
-If you use [Claude Code](https://docs.anthropic.com/en/docs/claude-code):
-
-```bash
-# Option A — CLI
-npx skills add Dataslayer-AI/Marketing-skills
-
-# Option B — Clone and copy
-git clone https://github.com/Dataslayer-AI/Marketing-skills.git
-cp -r Marketing-skills/skills/* .agents/skills/
-cp -r Marketing-skills/agents/* .agents/
-```
-
-Or via the Claude Code plugin system:
-
-```
-/plugin marketplace add Dataslayer-AI/Marketing-skills
-/plugin install dataslayer-skills
-```
-
----
-
-## Requirements
-
-1. **A Dataslayer account** — [sign up free](https://app.dataslayer.ai/signup)
-2. **Dataslayer MCP installed** — [setup guide](https://dataslayer.ai/mcp) (~5 minutes)
-3. **Claude Code** or any agent that supports the Agent Skills spec
-
-The Advanced plan or higher is required for MCP access.
-
----
-
 ## Quick start
-
 ```
 "Give me the full picture"
 → ds-brain (4 parallel agents, all channels)
