@@ -8,7 +8,14 @@ description: >
   "inactive accounts", "retention analysis", "predict churn", or asks about
   subscription health, cancellation patterns, or which users are disengaged.
   Requires Dataslayer MCP connected with internal analytics data.
-version: 1.0.0
+model: sonnet
+allowed-tools: >
+  Read,
+  mcp__dataslayer__natural_to_data,
+  mcp__dataslayer__check_task_id,
+  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
+  mcp__dataslayer__get_available_fields_by_datasource
+argument-hint: [risk-tier-filter]
 ---
 
 # Churn signals analysis (ds-churn-signals)
@@ -24,42 +31,83 @@ onboarding failure that started weeks earlier.
 
 ## Step 1 — Read context
 
-Check if `.agents/product-marketing-context.md` exists and read it.
+Business context (auto-loaded):
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
+
 Pay particular attention to:
 - Plan types and their expected usage patterns
 - The primary product features (what does "active usage" look like?)
 - Any known churn reasons from past analysis
 
-If no context file, ask one question:
+If no context was loaded above, ask one question:
 > "What does healthy usage look like for your product —
 > how many queries or actions per week should an active account run?"
+
+If the user passed a risk tier filter as argument, focus on: $ARGUMENTS
 
 ---
 
 ## Step 2 — Fetch data via Dataslayer MCP
 
-Fetch from the internal analytics / database connection:
+**Primary data source: Stripe** (subscription and payment data).
+If a database connection is also available, use it for product usage data.
+GA4 can supplement with engagement patterns but is not the primary source.
+
+**Important: Stripe dimension combinations can fail.** Some combinations
+(e.g., product + balanceTransaction) are invalid and return errors.
+If a query fails, simplify by removing dimensions and retrying.
+
+**Important: use `subscription_plan_amount` (base currency), not
+`subscription_plan_amount_eur`.** Accounts may have mixed currencies
+(USD, EUR, GBP) and forcing EUR conversion causes errors.
+
+**Important: `subscription_cancellation_feedback` causes 502 errors
+on large queries.** Use `subscription_cancellation_reason` only as
+the dimension — it is more reliable.
+
+Fetch in parallel:
 
 ```
-Accounts and usage:
-  - All active paid accounts: plan type, MRR, signup date, last activity date
-  - Query/action count per account: last 7 days, last 30 days, last 90 days
-  - Accounts with zero activity in last 14 days (still on paid plan)
-  - Accounts with activity drop > 50% vs their own 90-day average
-  - Trial accounts: activation rate, days since signup, first query date
+Stripe — Active subscriptions:
+  - subscription_status, subscription_plan_name,
+    subscription_plan_interval, subscription_count,
+    subscription_plan_amount
+    Group by: subscription_status, subscription_plan_name,
+    subscription_plan_interval
+    Date range: current month
 
-Subscriptions:
-  - Accounts cancelled in last 30 days: plan, MRR lost, tenure, stated reason
-  - Accounts downgraded in last 30 days: from/to plan, MRR impact
-  - Payment failures in last 14 days: account, MRR at risk
+Stripe — Cancellations:
+  - subscription_cancellation_reason, subscription_plan_name,
+    subscription_count, subscription_plan_amount
+    Group by: subscription_cancellation_reason, subscription_plan_name
+    Date range: last 60 days (to capture full churn cycle)
 
-Patterns (if historical data available):
-  - Average days between last activity and cancellation
-    (how much warning do we typically get?)
-  - Top cancellation reasons by plan type and tenure cohort
-  - Accounts that churned vs accounts that stayed: what was different
-    in their usage pattern at 30/60/90 days?
+Stripe — Failed charges:
+  - charge_status, charge_failure_code, charge_failure_message,
+    charge_amount, customer_id, customer_email, date
+    Date range: last 30 days
+    → Filter locally for failed charges (charge_failure_code != "--")
+    → Group by customer to find repeat failures
+
+Stripe — Revenue trend (if time allows):
+  - date, charge_amount (successful only)
+    Date range: last 90 days
+    → To detect revenue decline trends
+
+Database (if connected):
+  - Product usage per account: queries/actions in last 7/30/90 days
+  - Accounts with zero activity on paid plans
+  - Trial → paid conversion rates
+
+GA4 (supplementary):
+  - Engagement patterns on product pages (session duration, feature usage)
 ```
+
+After fetching, calculate:
+- MRR from active subscriptions (yearly amounts ÷ 12 for monthly equiv.)
+- Churn rate: cancelled / (active + cancelled) over the period
+- Payment failure rate: failed charges / total charges
+- Revenue at risk: sum of amounts from failed charges by unique customer
 
 ---
 
@@ -68,24 +116,30 @@ Patterns (if historical data available):
 Before writing the report, classify active accounts into three tiers:
 
 **Red — High risk (intervene this week)**
-Any account matching two or more of:
-- Zero activity in last 14 days on a paid plan
-- Activity dropped more than 70% vs their 90-day average
-- Payment failure in last 14 days
-- Tenure less than 90 days AND activity dropped more than 40%
-  (early churn is the most preventable kind)
-- Cancelled a connected service or downgraded a feature in last 30 days
+Any account matching one or more of:
+- Payment failure: 3+ failed charges in the period (card is dead)
+- Payment failure on a high-value account (plan amount > $100/month)
+- Subscription set to cancel_at_period_end = true (they already decided)
+- If usage data is available: zero activity in last 14 days on a paid plan
 
 **Amber — Watch closely (monitor this month)**
 Any account matching one of:
-- Activity dropped 30–70% vs their 90-day average
-- No activity in last 7 days (but was active in last 14)
-- Tenure 90–180 days with declining usage trend
-- Only one user active on a multi-seat account
+- Payment failure: 1-2 failed charges (may self-resolve or may not)
+- Monthly plan with no renewal in the last cycle (possible silent churn)
+- If usage data is available: activity dropped 30-70% vs average
 
 **Green — Healthy**
 Accounts not flagged in Red or Amber.
-Report the count only — no detail needed.
+Report the count and total MRR only — no detail needed.
+
+**Additional signals from Stripe data:**
+- If 90%+ of cancellations have no reason recorded ("--"), flag this as
+  a critical data gap. Without exit survey data, churn analysis is guesswork.
+- Compare active subscriber count vs cancellations in the period.
+  If cancellations exceed actives, this is a churn crisis — lead with it.
+- Segment cancellations by plan tier. If Starter churn is disproportionate,
+  it signals an onboarding problem. If Advanced/Pro churn is high, it
+  signals a product-market fit or value delivery problem.
 
 ---
 
@@ -188,9 +242,19 @@ say so and explain what additional data would be needed.
 - Tenure matters enormously in churn analysis. Always segment by it.
   A 2-year account going quiet is very different from a 2-month account.
 - Write in the same language the user is using.
-- If internal data is not connected via MCP, note it clearly.
-  This skill cannot run on manually pasted data for more than
-  a handful of accounts.
+- If Stripe is the only data source (no database or usage data),
+  state this clearly. Stripe shows subscription health and payment
+  status but not product engagement. The report will focus on
+  financial churn signals, not behavioural ones.
+- Payment failure rate benchmark for SaaS: 5-10% is normal,
+  15-20% is concerning, above 20% is a systemic problem.
+  Always compare against these benchmarks.
+- If cancellation reasons are mostly blank, make this the #1
+  recommendation — an exit survey is a 2-hour fix that unlocks
+  all future churn analysis.
+- Connect churn findings to acquisition data when possible.
+  If other skills (ds-paid-audit, ds-content-perf) found low-quality
+  acquisition patterns, reference them. Churn often starts at signup.
 
 ---
 

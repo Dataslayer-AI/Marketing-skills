@@ -8,7 +8,14 @@ description: >
   we target", "impressions dropped", "CTR is low", or any question about
   organic traffic, rankings, or search visibility. Requires Dataslayer MCP
   connected with Search Console and GA4.
-version: 1.0.0
+model: sonnet
+allowed-tools: >
+  Read,
+  mcp__dataslayer__natural_to_data,
+  mcp__dataslayer__check_task_id,
+  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
+  mcp__dataslayer__get_available_fields_by_datasource
+argument-hint: [date-range]
 ---
 
 # SEO weekly digest (ds-seo-weekly)
@@ -23,11 +30,14 @@ overlooking and the problems they have not noticed yet.
 
 ## Step 1 — Read context
 
-Check if `.agents/product-marketing-context.md` exists and read it.
-If it does not, ask one question:
+Business context (auto-loaded):
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
+
+If no context was loaded above, ask one question:
 > "What is the primary conversion goal I should track —
 > trial signups, demo requests, or something else?"
 
+If the user passed a date range as argument, use it: $ARGUMENTS
 Default date range: last 28 days vs previous 28 days.
 Use 28 days (not 7) for SEO — weekly data is too noisy for rankings.
 
@@ -35,20 +45,41 @@ Use 28 days (not 7) for SEO — weekly data is too noisy for rankings.
 
 ## Step 2 — Fetch data via Dataslayer MCP
 
-Fetch in parallel:
+**Important: always fetch current period and previous period as two separate
+queries.** The MCP returns cleaner data when periods are split. Calculate
+% change yourself after receiving both.
+
+**Important: never request "top N" from the MCP — it will return all rows
+regardless.** Request all data and filter/sort locally. If the MCP returns
+a very large result set (saved to file), use bash/python to extract only
+the rows you need before analysing.
+
+Fetch in parallel (each as TWO queries — current period + previous period):
 
 ```
 Search Console:
-  - Total impressions, clicks, CTR, average position (28d vs prev 28d)
-  - Top 50 queries by impressions — with clicks, CTR, position for each
-  - Top 20 pages by clicks — with impressions, CTR, position for each
-  - Queries with position 4–15 (ranking on page 1 bottom or page 2)
-  - Queries with impressions > 500 and CTR < 2%
+  - Totals: impressions, clicks, CTR, average position (current period)
+  - Totals: impressions, clicks, CTR, average position (previous period)
+  - All queries with impressions, clicks, CTR, position (current period)
+    → Then filter locally:
+      • Top 10 by clicks (for the report)
+      • Position 4–15 with impressions > 200 (Bucket A: quick wins)
+      • Position 1–10 with CTR < 2% and impressions > 500 (Bucket B: CTR problems)
 
-GA4:
-  - Organic sessions, users, conversions by landing page (28d vs prev 28d)
-  - Organic conversion rate by landing page
-  - Top 20 organic landing pages by sessions
+GA4 (organic traffic):
+  - Total sessions and users filtered to sessionMedium = "organic" (current)
+  - Total sessions and users filtered to sessionMedium = "organic" (previous)
+  - Sessions by landingPagePlusQueryString, filtered to organic (current)
+    → If the organic filter does not apply cleanly (you see app paths like
+      /userCodeAppPanel, /admin, /dashboard, or (not set) at the top),
+      exclude those rows manually — they are not organic search traffic.
+      Only report landing pages that look like real website URLs
+      (starting with / and containing content paths like /blog/, /docs/,
+      /understanding-, etc.)
+
+  - Conversions: try "sign_up" first. If it returns 0, try "generate_lead",
+    then "begin_trial", then "purchase". Use the first event that returns
+    non-zero data. If all return 0, report it as a tracking gap.
 ```
 
 ---

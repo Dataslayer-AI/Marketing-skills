@@ -5,10 +5,18 @@ description: >
   is performing in terms of traffic, engagement, and conversions. Activate
   when the user says "how is our blog doing", "which posts are driving trials",
   "content performance", "is our content working", "what should we write next",
-  "which articles bring the most signups", "content audit", or asks about the
-  relationship between content and registrations or conversions. Requires
+  "which articles bring the most signups", "content audit", "blog SEO",
+  "content SEO performance", or asks about the relationship between content
+  and registrations or conversions. Requires
   Dataslayer MCP connected with GA4 and Search Console.
-version: 1.0.0
+model: sonnet
+allowed-tools: >
+  Read,
+  mcp__dataslayer__natural_to_data,
+  mcp__dataslayer__check_task_id,
+  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
+  mcp__dataslayer__get_available_fields_by_datasource
+argument-hint: [date-range]
 ---
 
 # Content performance analysis (ds-content-perf)
@@ -23,41 +31,80 @@ drives the business.
 
 ## Step 1 — Read context
 
-Check if `.agents/product-marketing-context.md` exists and read it.
+Business context (auto-loaded):
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
+
 Pay particular attention to:
 - The primary conversion goal (trial signup, demo, etc.)
 - The audience (ICP) — informational content targeting the wrong audience
   is a common problem worth flagging
 - Any known editorial strategy (informational vs conversion-focused content)
 
-If no context file exists, ask:
+If no context was loaded above, ask:
 > "What is the conversion event I should track — trial signups, demo
 > requests, or something else? And do you have a target conversion
 > rate for blog content?"
 
-Default date range: last 90 days. Content performance needs more time
-than paid campaigns to show meaningful patterns.
+If the user passed a date range as argument, use it: $ARGUMENTS
+Default date range: last 90 days vs previous 90 days. Content performance
+needs more time than paid campaigns to show meaningful patterns.
 
 ---
 
 ## Step 2 — Fetch data via Dataslayer MCP
 
-Fetch in parallel:
+**Important: always fetch current period and previous period as two separate
+queries.** The MCP returns cleaner data when periods are split. Calculate
+% change yourself after receiving both.
+
+**Important: the MCP returns all rows regardless of any "top N" request.**
+Request all data and filter/sort locally using bash/python after receiving
+the saved file.
+
+**Important: GA4 returns landing page URLs with full UTM parameters
+(e.g. `/blog/my-post?utm_network=x&hsa_acc=...`).** Before analysing,
+strip query parameters and aggregate metrics by clean URL path. Use
+`page.split('?')[0]` to clean. Without this step, the same blog post
+will appear as multiple rows — one for organic, one per ad campaign —
+and the analysis will be wrong.
+
+Fetch in parallel (each as TWO queries — current period + previous period):
 
 ```
 GA4:
-  - All blog/content pages: sessions, users, avg engagement time,
-    scroll depth (if available), conversions, conversion rate
-    Filter: pages containing /blog/ or content subdirectory
-  - Traffic source breakdown for content pages:
-    organic, direct, social, email, referral
-  - User journey: content page → conversion page paths (if available)
-  - New vs returning users on content pages
+  - All blog/content pages: sessions grouped by
+    landingPagePlusQueryString AND sessionDefaultChannelGroup
+    → This gives you both the page-level totals and the traffic source
+      breakdown in a single query. Filter locally for /blog/ paths.
+    → After receiving: strip UTM params, aggregate by clean URL,
+      and calculate organic vs paid vs other sessions per page.
+
+  - Conversions: sessions grouped by landingPagePlusQueryString AND
+    eventName, filtered to pages containing /blog/.
+    → Try "sign_up" first. If it returns 0, try "generate_lead",
+      then "begin_trial", then "form_submit". Use the first event
+      that returns non-zero data.
+    → After receiving: strip UTM params, aggregate by clean URL,
+      and match against the sessions data above.
 
 Search Console:
-  - Impressions, clicks, CTR, average position for all content URLs
-  - Top queries driving traffic to each content page
+  - All pages with impressions, clicks, CTR, average position
+    filtered to pages containing /blog/
 ```
+
+After all data is received, build one combined dataset per page with:
+- Clean URL (no UTM params)
+- Total sessions (all channels)
+- Organic sessions (Organic Search channel only)
+- Paid sessions (Cross-network + Paid Search channels)
+- Conversions (from the conversion event query)
+- Conversion rate (conversions / total sessions)
+- Organic conversion rate (if possible to attribute)
+
+**Critical distinction:** A page with 90% paid traffic and high conversion
+rate is a good landing page for ads, not a good content page. When
+classifying in Step 3, always note the traffic source mix. A true content
+"star" converts organic traffic, not just paid traffic.
 
 ---
 
@@ -65,23 +112,32 @@ Search Console:
 
 Before writing the report, sort all content pages into four categories:
 
-**Category 1 — Stars**
-High traffic AND high conversion rate (above 2% for blog content).
+**Category 1 — Organic stars**
+High organic traffic (above 200 sessions) AND high conversion rate (above 2%).
 These are working exactly as intended. Understand why and replicate.
+**Exclude pages where 80%+ of traffic comes from paid** — those are ad
+landing pages, not content wins. Report them separately if notable.
 
 **Category 2 — Traffic without conversion**
-High traffic AND low conversion rate (below 0.5%).
+High traffic (above 200 sessions) AND low conversion rate (below 0.5%).
 Either informational intent (visitors are not ready to buy) or
 the CTA is wrong for the audience. Most content ends up here.
 
 **Category 3 — Conversion without traffic**
-Low traffic AND high conversion rate (above 3%).
+Low traffic (below 500 sessions) AND high conversion rate (above 3%)
+AND at least 1 conversion.
 Hidden gems. These pages convert well when they get a visitor —
 they just need more of them. SEO or internal linking opportunity.
+Note: with very low session counts (under 30), conversion rates are
+not statistically significant — flag this but still report the pattern.
 
-**Category 4 — Neither**
-Low traffic AND low conversion rate.
-Candidates for consolidation, update, or removal.
+**Category 4 — Zombies**
+Pages with fewer than 50 sessions AND 0 conversions in the full period.
+Count these as a group — do not list them individually. Report:
+- Total zombie pages and what % of the blog they represent
+- The 5 most actionable zombies (pages that *should* perform based on
+  topic relevance but are not — e.g., competitor comparisons, product
+  guides that got no traction)
 
 ---
 
@@ -98,25 +154,55 @@ is (or is not) driving the business.]
 
 #### Overall content health
 
-| Metric | Value | Notes |
-|--------|-------|-------|
-| Total content pages analysed | | |
-| Total organic sessions to content | | |
-| Average session conversion rate | | |
-| Content-attributed conversions | | |
-| Top traffic source to content | | |
+| Metric | This period | Previous period | Change |
+|--------|------------|-----------------|--------|
+| Total content pages analysed | | | |
+| Total sessions to content | | | |
+| Organic sessions to content | | | |
+| Paid sessions to content | | | |
+| Organic % of total sessions | | | |
+| Conversions (event name used) | | | |
+| Organic conversion rate | | | |
+| Zombie pages (< 50 sessions, 0 conv.) | | | |
 
 ---
 
-#### Stars — content that drives conversions
+#### Paid landing pages vs organic content (source split)
 
-| Page | Sessions | Conversions | Conv. rate | Top query |
-|------|----------|-------------|------------|-----------|
-| (top 5 by conversions) | | | | |
+Before the category breakdown, report the overall traffic source mix:
+
+| Source | Sessions | % of blog total | Conversions | Conv. rate |
+|--------|----------|-----------------|-------------|------------|
+| Organic Search | | | | |
+| Paid (Cross-network + Paid Search) | | | | |
+| Referral | | | | |
+| Direct | | | | |
+| Other | | | | |
+
+If paid traffic represents more than 30% of blog sessions, add a callout:
+> "⚠️ The blog depends on paid traffic for [X]% of sessions. Content
+> performance metrics below are split by source to avoid conflating
+> paid landing page results with organic content performance."
+
+---
+
+#### Organic stars — content that drives conversions from search
+
+| Page | Organic sessions | Total sessions | Conversions | Conv. rate | Top query |
+|------|-----------------|----------------|-------------|------------|-----------|
+| (top 5 by conversions where organic > 50% of sessions) | | | | | |
+
+If no pages qualify as organic stars (organic > 50% of sessions AND
+conv. rate > 2%), state this explicitly — it is a critical finding that
+means the blog has no organically-converting content.
 
 **What they have in common:**
 One paragraph identifying the pattern — topic type, content format,
 funnel stage, CTA type, or search intent. This is the replication playbook.
+
+If the only "stars" are paid-traffic landing pages, report them in a
+separate mini-table and note: "These pages convert well but depend on
+ad spend. They are campaign assets, not content assets."
 
 ---
 
@@ -149,15 +235,26 @@ For each, recommend one specific action to drive more traffic:
 
 ---
 
-#### Content that is not working
+#### Zombie audit — content that is not working
 
-| Page | Sessions | Conversions | Last updated | Recommendation |
-|------|----------|-------------|--------------|----------------|
-| (bottom 5 by combined traffic + conversion) | | | | |
+First, report the zombie summary:
+
+> **X of Y blog pages (Z%) are zombies** — fewer than 50 sessions and
+> 0 conversions in 90 days. [One sentence on what this means for the blog.]
+
+Then list the 5 most actionable zombies:
+
+| Page | Sessions | Recommendation |
+|------|----------|----------------|
+| (5 zombies where the topic *should* work for the business) | | |
 
 Recommendation options: update, consolidate with another post,
 redirect to a better-performing page, or remove.
 Give one specific recommendation per page, not a generic audit note.
+
+Prioritise zombies that cover topics related to the product or ICP
+(competitor comparisons, integration guides, use cases) over zombies
+that were always off-topic (trending news, general tips).
 
 ---
 
@@ -197,6 +294,14 @@ for your two largest competitors" is an insight.
 - Write in the same language the user is using.
 - Keep recommendations specific enough that someone can act on them
   tomorrow morning without asking a follow-up question.
+- When the MCP saves results to a file (large datasets), use bash/python
+  to extract and process the data locally. Never skip analysis because
+  the file is too large — that is the most important data.
+- Always strip UTM parameters from URLs before aggregating. A blog post
+  with 5 different UTM variants is one page, not five.
+- A "star" that only converts paid traffic is an ad landing page, not
+  a content win. The report must make this distinction clear — otherwise
+  the content team gets false credit for conversions driven by ad spend.
 
 ---
 

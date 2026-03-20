@@ -8,7 +8,20 @@ description: >
   that implies a downloadable, shareable, professional document with
   marketing performance data. Requires Dataslayer MCP connected.
   Reads branding config from dataslayer-config.json if present.
-version: 1.0.0
+model: opus
+disable-model-invocation: true
+allowed-tools: >
+  Read,
+  Write,
+  Edit,
+  Bash(pip *),
+  Bash(python *),
+  Bash(mkdir *),
+  mcp__dataslayer__natural_to_data,
+  mcp__dataslayer__check_task_id,
+  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
+  mcp__dataslayer__get_available_fields_by_datasource
+argument-hint: "[client-name] [period]"
 ---
 
 # Client PDF report generator (ds-report-pdf)
@@ -18,31 +31,35 @@ real marketing data, analyze it, write production-quality Python code
 to generate a professional branded PDF, and execute it immediately.
 The output is a downloadable file ready to send to a client.
 
+A reference implementation is available at:
+`${CLAUDE_SKILL_DIR}/scripts/generate_report.py`
+Read it before writing your own script — use it as a starting point
+and adapt it to the actual data fetched from Dataslayer MCP.
+
 ---
 
 ## Step 1 — Read branding config
 
-Check if `dataslayer-config.json` exists in the project root.
-If it does, read it and extract:
-- `client_name` — appears on cover and headers
-- `agency_name` — appears in footer
+Business context (auto-loaded):
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo ""`
+
+Branding config (auto-loaded):
+!`cat dataslayer-config.json 2>/dev/null || echo "No config file found. Using defaults."`
+
+If the user passed arguments, apply them:
+- Client name: $0
+- Period: $1
+
+Extract from config (or use defaults):
+- `client_name` — appears on cover and headers (default: "Client")
+- `agency_name` — appears in footer (default: "")
 - `logo_path` — local path to client logo image (PNG or JPG)
-- `brand_color` — hex color for headers and accents
-- `secondary_color` — hex color for secondary elements
+- `brand_color` — hex color for headers and accents (default: "#0F6E56")
+- `secondary_color` — hex color for secondary elements (default: "#1D9E75")
 - `report_language` — "en" or "es" (default: "en")
 - `report_period` — e.g. "March 2026" (default: current month)
 - `currency` — "EUR", "USD", "GBP" (default: "EUR")
 - `channels` — list of channels to include (default: all connected)
-
-If no config file exists, use these defaults and note them to the user:
-```
-client_name: "Client"
-agency_name: ""
-brand_color: "#0F6E56"
-secondary_color: "#1D9E75"
-report_language: "en"
-currency: "EUR"
-```
 
 ---
 
@@ -97,6 +114,9 @@ Before writing any code, prepare:
 ---
 
 ## Step 4 — Write and execute the Python PDF generator
+
+Read the reference script first:
+`${CLAUDE_SKILL_DIR}/scripts/generate_report.py`
 
 Write a complete Python script using reportlab that generates the PDF.
 Then execute it immediately using the bash tool.

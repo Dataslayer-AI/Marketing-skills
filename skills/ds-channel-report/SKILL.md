@@ -1,13 +1,23 @@
 ---
 name: ds-channel-report
 description: >
-  Use this skill when the user wants a weekly or periodic overview of their
-  marketing performance across all channels. Activate when the user says
-  "weekly report", "how did we do this week", "give me a marketing summary",
-  "cross-channel report", "what happened with our marketing", "channel
-  performance", "marketing digest", or asks for a combined view of organic
-  and paid results. Requires Dataslayer MCP connected.
-version: 1.0.0
+  Use this skill when the user wants a quick, factual weekly or periodic
+  overview of marketing metrics across channels. This is a lightweight report
+  with numbers and anomalies — no subagents, no strategic synthesis. Activate
+  when the user says "weekly report", "how did we do this week", "give me a
+  marketing summary", "cross-channel report", "what happened with our
+  marketing", "channel performance", "marketing digest", "weekly metrics",
+  or asks for a combined view of organic and paid results. Do NOT use when
+  the user wants strategic recommendations or cross-channel connections —
+  that belongs to ds-brain. Requires Dataslayer MCP connected.
+model: sonnet
+allowed-tools: >
+  Read,
+  mcp__dataslayer__natural_to_data,
+  mcp__dataslayer__check_task_id,
+  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
+  mcp__dataslayer__get_available_fields_by_datasource
+argument-hint: [date-range]
 ---
 
 # Cross-channel weekly report (ds-channel-report)
@@ -21,11 +31,14 @@ drive a decision. One sharp insight is worth more than ten metrics.
 
 ## Step 1 — Read context
 
-Check if `.agents/product-marketing-context.md` exists and read it.
-If it does not exist, ask the user one question only:
+Business context (auto-loaded):
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
+
+If no context was loaded above, ask the user one question only:
 > "What is the date range you want me to cover, and do you have
 > weekly targets I should compare against?"
 
+If the user passed a date range as argument, use it: $ARGUMENTS
 Default date range if none specified: last 7 days vs previous 7 days.
 
 ---
@@ -34,23 +47,40 @@ Default date range if none specified: last 7 days vs previous 7 days.
 
 Fetch all channels in parallel. Do not wait for one before starting the next.
 
-```
-Fetch in parallel:
-  - GA4:             sessions, users, conversions, conversion rate,
-                     top landing pages, traffic by source/medium
-  - Search Console:  total impressions, total clicks, average CTR,
-                     average position, top queries, top pages
-  - Google Ads:      spend, impressions, clicks, CTR, conversions, CPA, ROAS
-  - Meta Ads:        spend, impressions, clicks, CTR, conversions, CPA
-  - LinkedIn Ads:    spend, impressions, clicks, CTR, conversions, CPL
-  - TikTok Ads:      spend, impressions, clicks, CTR, conversions (if connected)
-  - Reddit Ads:      spend, impressions, clicks, CTR, conversions (if connected)
-```
+**Important: always fetch current period and previous period as two separate
+queries.** Do not request both in a single query — the MCP returns cleaner
+data when periods are split. Calculate % change yourself after receiving both.
 
-For each metric, fetch:
-- Current period value
-- Previous period value
-- % change week over week
+```
+Fetch in parallel (each as TWO queries — current period + previous period):
+
+  GA4:
+    - sessions, users, traffic by source/medium
+    - Conversions: try the primary conversion event first. If "purchase"
+      returns 0 across all sources, retry with these common event names
+      in order: "sign_up", "generate_lead", "begin_trial", "submit_form".
+      Use the first one that returns non-zero data. If all return 0,
+      report it as a tracking gap — do not silently omit conversions.
+
+  Search Console:
+    - total impressions, clicks, CTR, position (current vs previous)
+    - top 10 queries by clicks (current period only)
+
+  Google Ads:
+    - spend, impressions, clicks, CTR, conversions, CPA, ROAS
+
+  Meta Ads:
+    - spend, impressions, clicks, CTR, conversions, CPA
+
+  LinkedIn Ads:
+    - spend, impressions, clicks, CTR, conversions, CPL
+
+  TikTok Ads (if connected):
+    - spend, impressions, clicks, CTR, conversions
+
+  Reddit Ads (if connected):
+    - spend, impressions, clicks, CTR, conversions
+```
 
 If a channel is not connected, skip it silently and note it once
 at the bottom of the report. Never ask the user to paste data manually.
@@ -124,7 +154,29 @@ One or two sentences. Name the specific campaign if relevant.
 
 ---
 
+#### AI referral traffic
+
+If any of these sources appear in the GA4 source/medium data, group them
+into a single "AI referrals" row and report the combined sessions:
+
+- chatgpt.com / referral (and chatgpt.com / (not set))
+- claude.ai / referral
+- gemini.google.com / referral
+- perplexity.ai / referral (and perplexity / (not set))
+- copilot.com / (not set)
+
+This is an emerging channel. Report it only if total AI referral sessions
+exceed 50 in the period. Show the breakdown by platform and week-over-week
+change if both periods have data. Skip this section silently if under 50.
+
+---
+
 #### Conversion summary
+
+If GA4 returned 0 conversions and you could not find a valid conversion
+event (see Step 2), replace this section with a **Conversion tracking gap**
+callout explaining which events were tested and that none returned data.
+Recommend the user verify their GA4 conversion configuration.
 
 | Source | Conversions | % of total | vs Last week |
 |--------|-------------|------------|--------------|

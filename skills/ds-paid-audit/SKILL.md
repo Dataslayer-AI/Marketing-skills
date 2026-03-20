@@ -7,7 +7,14 @@ description: >
   my ads", "analyze my campaigns", or asks about campaign performance on Google
   Ads, Meta, LinkedIn Ads, TikTok Ads, or any other paid channel.
   Requires Dataslayer MCP connected.
-version: 1.0.0
+model: sonnet
+allowed-tools: >
+  Read,
+  mcp__dataslayer__natural_to_data,
+  mcp__dataslayer__check_task_id,
+  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
+  mcp__dataslayer__get_available_fields_by_datasource
+argument-hint: [channel-filter]
 ---
 
 # Paid media audit (ds-paid-audit)
@@ -21,34 +28,63 @@ give specific next actions — not generic advice.
 
 ## Step 1 — Read context
 
-Before anything else, check if `.agents/product-marketing-context.md` exists.
-If it does, read it. Use that context throughout the audit. Only ask the user
-for information not already covered there.
+Business context (auto-loaded):
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
 
-If there is no context file, ask the user one question only:
+If no context was loaded above, ask the user one question only:
 > "Which channels do you want me to audit, and what is your target CPA
 > (or target ROAS)?"
+
+If the user passed a channel filter as argument, focus on: $ARGUMENTS
 
 ---
 
 ## Step 2 — Fetch real data via Dataslayer MCP
 
-Use the Dataslayer MCP to pull the last 30 days of data.
+**Important: always fetch current period and previous period as two separate
+queries.** The MCP returns cleaner data when periods are split. Calculate
+% change yourself after receiving both.
+
+Date range: last 30 days vs previous 30 days (for trend comparison).
+
 Fetch all available channels in parallel — do not wait for one before
 starting the next.
 
 ```
-Fetch in parallel:
-  - Google Ads: campaigns, ad groups, spend, impressions, clicks, conversions, CPA, ROAS
-  - Meta Ads: campaigns, ad sets, spend, impressions, clicks, conversions, CPA, ROAS
-  - LinkedIn Ads: campaigns, spend, impressions, clicks, conversions, CPL, CPF
-  - TikTok Ads (if connected): campaigns, spend, impressions, clicks, conversions
+Fetch in parallel (each as TWO queries — current period + previous period):
+
+  Google Ads:
+    - Campaign-level: campaign name, impressions, clicks, cost,
+      conversions, allConversions, CTR, average CPC
+    - Daily trend: date + campaign name + impressions, clicks, cost,
+      conversions (to detect pauses, ramp-ups, and variance)
+    - Search terms report (may return empty for PMax campaigns —
+      this is expected, note it and move on)
+
+  Meta Ads:
+    - Campaign-level: campaigns, ad sets, spend, impressions, clicks,
+      conversions, CPA, ROAS
+
+  LinkedIn Ads:
+    - Campaign-level: campaigns, spend, impressions, clicks,
+      conversions, CPL, CPF
+
+  TikTok Ads (if connected):
+    - Campaign-level: campaigns, spend, impressions, clicks, conversions
 ```
 
-Date range: last 30 days vs previous 30 days (for trend comparison).
+If a channel returns an error or is not connected in Dataslayer, skip it
+silently and note it once at the end of the report. Do not ask the user
+to paste data manually.
 
-If a channel is not connected in Dataslayer, skip it and note it at the
-end of the report. Do not ask the user to paste data manually.
+**Important: check for paused campaigns.** If daily data shows zero
+impressions for multiple consecutive days at the end of the period,
+the campaigns are paused. Report:
+- How many days the campaigns have been paused
+- The estimated conversions lost during the pause (based on daily avg)
+- Whether a substitute campaign is running
+This is often the single most impactful finding — a paused campaign
+means zero output regardless of how good the CPA was.
 
 ---
 
@@ -71,7 +107,7 @@ For each channel with data, work through these four checks in order.
   Flag any audience segment generating more than 25% of conversions
   that does not match the target ICP.
 - For Meta: check age, gender, and placement breakdowns. Flag any
-  segment with CPA more than 2× the account average.
+  segment with CPA more than 2x the account average.
 - For LinkedIn: check company size, job function, and seniority.
   Flag any targeting dimension with CPL more than 40% above average.
 
@@ -90,6 +126,23 @@ For each channel with data, work through these four checks in order.
 - Flag any discrepancy above 20% as a tracking issue.
 - Note any conversion actions that look duplicated or misattributed
   (e.g., page view counted as a conversion).
+
+**CPA sanity check:** For B2B SaaS, a CPA below €10 for a trial signup
+is unusually low. If you see this, investigate whether the conversion
+action is a real signup or a softer event (form_submit, page_view,
+scroll). Cross-reference with GA4 organic conversion data from other
+skills if available. A €5 "CPA" that counts newsletter signups as
+conversions is misleading — flag it prominently.
+
+### 3.5 Campaign pause detection
+
+Using the daily data from Step 2:
+- Identify if any campaign has zero impressions for 3+ consecutive days
+  at the end of the period. If so, it is paused.
+- Calculate the daily run rate from the active days only.
+- Estimate conversions lost = daily conversion avg × days paused.
+- This finding should appear first in the Critical Findings section
+  if it exists — a paused campaign overrides all other findings.
 
 ---
 
@@ -166,6 +219,16 @@ that are performing above target. These should not be touched.
 - If data is missing for a channel (not connected), say so once at the end.
   Do not repeat it throughout the report.
 - Write in the same language the user is using.
+- When campaigns are paused, calculate all daily averages and comparisons
+  using only the active days, not the full period. A 30-day period with
+  17 active days will show misleading totals if compared raw against a
+  full 30-day previous period.
+- PMax campaigns do not return search terms data — this is a Google Ads
+  limitation, not a data issue. Note it once and do not attempt workarounds.
+- If conversion tracking quality is suspect (CPA too low for the vertical),
+  flag it as the #1 finding. All other analysis depends on accurate
+  conversion data — a beautiful CPA built on junk conversions is worse
+  than no data at all.
 
 ---
 

@@ -1,4 +1,25 @@
+# OS
 .DS_Store
+Thumbs.db
+
+# Secrets & credentials
 *.env
+*.env.*
+dataslayer-config.json
+
+# Dependencies
 node_modules/
+
+# Business context (contains private business data)
 .agents/product-marketing-context.md
+
+# Generated reports (PDFs, scripts with hardcoded data)
+reports/
+
+# Documentation / internal reference (not part of the skills)
+docs/
+
+# Internal QA tools (audit, eval, linter)
+skills/ds-audit/
+skills/ds-eval/
+skills/ds-lint/
