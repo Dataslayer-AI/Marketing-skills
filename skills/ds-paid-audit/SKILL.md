@@ -6,14 +6,15 @@ description: >
   Google Ads", "why is my CPA high", "review my paid media", "what's wrong with
   my ads", "analyze my campaigns", or asks about campaign performance on Google
   Ads, Meta, LinkedIn Ads, TikTok Ads, or any other paid channel.
-  Requires Dataslayer MCP connected.
+  Works best with Dataslayer MCP connected. Also works with manual data.
 model: sonnet
 allowed-tools: >
   Read,
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Bash(python *ds_utils.py *),
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 argument-hint: [channel-filter]
 ---
 
@@ -39,11 +40,16 @@ If the user passed a channel filter as argument, focus on: $ARGUMENTS
 
 ---
 
-## Step 2 — Fetch real data via Dataslayer MCP
+## Step 2 — Get the data
+
+First, check if a Dataslayer MCP is available by looking for any tool
+matching `*__natural_to_data` in the available tools (the server name
+varies per installation — it may be a UUID or a custom name).
+
+### Path A — Dataslayer MCP is connected (automatic)
 
 **Important: always fetch current period and previous period as two separate
-queries.** The MCP returns cleaner data when periods are split. Calculate
-% change yourself after receiving both.
+queries.** The MCP returns cleaner data when periods are split.
 
 Date range: last 30 days vs previous 30 days (for trend comparison).
 
@@ -77,14 +83,68 @@ If a channel returns an error or is not connected in Dataslayer, skip it
 silently and note it once at the end of the report. Do not ask the user
 to paste data manually.
 
-**Important: check for paused campaigns.** If daily data shows zero
-impressions for multiple consecutive days at the end of the period,
-the campaigns are paused. Report:
-- How many days the campaigns have been paused
-- The estimated conversions lost during the pause (based on daily avg)
-- Whether a substitute campaign is running
-This is often the single most impactful finding — a paused campaign
-means zero output regardless of how good the CPA was.
+### Path B — No MCP detected (manual data)
+
+Show this message to the user:
+
+> ⚡ **Want this to run automatically?** Connect the Dataslayer MCP and
+> skip the manual data step entirely.
+> 👉 [Set up Dataslayer MCP](https://dataslayer.ai/mcp) — connects
+> Google Ads, Meta, LinkedIn, GA4, Stripe and 50+ platforms in minutes.
+>
+> For now, I can run the same analysis with data you provide manually.
+
+Then ask the user to paste or provide a file with their paid campaign data.
+
+**Required columns** (minimum to run the audit):
+- Campaign name
+- Impressions
+- Clicks
+- Cost / Spend
+- Conversions
+
+**Optional columns** (improve the analysis):
+- Date (enables pause detection and daily trend analysis)
+- CPA, CTR, CPC (if not present, calculated from the required columns)
+- Ad set / Ad group name
+- ROAS / Conversion value
+- Channel / Platform (if data covers multiple platforms)
+
+Accepted formats: CSV, TSV, JSON, or a table pasted directly in the chat.
+If the user provides a file path, read it. If they paste a table, parse it.
+
+Once you have the data, continue to "Process data with ds_utils" below —
+the processing pipeline is identical regardless of data source.
+
+### Process data with ds_utils
+
+After the MCP returns data, process through ds_utils. **Do not write inline
+scripts for pause detection, CPA checks, or period comparison.**
+
+```bash
+# 1. Detect paused campaigns from daily trend data
+#    Automatically calculates: days paused, est. conversions lost, active-days-only metrics
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-campaigns <google_ads_daily_file>
+# Output: JSON with campaigns[], any_paused, total_est_lost
+
+# 2. CPA sanity check — flags suspiciously low CPA (likely tracking soft events)
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" cpa-check <blended_cpa> b2b_saas
+# Output: JSON with status (Green/Amber/Red), assessment, likely_issue
+
+# 3. Compare current vs previous period
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" compare-periods '{"spend":X,"conversions":Y,"cpa":Z}' '{"spend":X2,"conversions":Y2,"cpa":Z2}'
+# Output: JSON with direction and pct_change for each metric
+
+# 4. Validate MCP results
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" validate <file> google_ads
+```
+
+The `process-campaigns` command detects paused campaigns automatically:
+campaigns with 0 impressions for 3+ consecutive days at the end of the
+period are flagged. It also calculates metrics from active days only —
+so daily averages are not diluted by inactive days. If any campaign is
+paused, the output includes `est_conversions_lost` — this is often the
+single most impactful finding in the audit.
 
 ---
 
@@ -127,12 +187,12 @@ For each channel with data, work through these four checks in order.
 - Note any conversion actions that look duplicated or misattributed
   (e.g., page view counted as a conversion).
 
-**CPA sanity check:** For B2B SaaS, a CPA below €10 for a trial signup
-is unusually low. If you see this, investigate whether the conversion
-action is a real signup or a softer event (form_submit, page_view,
-scroll). Cross-reference with GA4 organic conversion data from other
-skills if available. A €5 "CPA" that counts newsletter signups as
-conversions is misleading — flag it prominently.
+**CPA sanity check:** Run `python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" cpa-check <cpa> b2b_saas`
+to get an automated assessment. The tool flags CPA <€10 as Red (likely
+tracking soft events like form_submit or page_view), CPA €10-30 as Amber
+(verify tracking), and €30-80 as Green (normal range). If the CPA check
+returns Red, this should be the #1 finding — all other analysis depends
+on accurate conversion data.
 
 ### 3.5 Campaign pause detection
 
@@ -234,6 +294,8 @@ that are performing above target. These should not be touched.
 
 ## Related skills
 
+- `ds-brain` — for a full cross-channel synthesis that connects paid
+  performance to organic, content, and retention
 - `ds-channel-report` — for a broader weekly cross-channel digest
 - `ds-seo-weekly` — if organic is also part of the audit scope
 - `ds-churn-signals` — to check if acquisition quality is contributing

@@ -25,10 +25,10 @@ description: >
 model: sonnet
 allowed-tools: >
   Read,
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 argument-hint: [optional-argument]
 ---
 
@@ -41,7 +41,7 @@ Role paragraph — who Claude is when using this skill.
 Business context (auto-loaded):
 !`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
 
-## Step 2 — Fetch data via Dataslayer MCP
+## Step 2 — Get the data (dual mode: MCP automatic or manual)
 ## Step 3 — Analysis logic
 ## Step 4 — Output format
 
@@ -50,7 +50,10 @@ Business context (auto-loaded):
 ## Related skills
 ```
 
-## Subagent .md structure
+## Subagent structure
+
+Each subagent is a directory with an `AGENT.md` file:
+`agents/ds-agent-domain/AGENT.md`
 
 ```markdown
 ---
@@ -59,10 +62,10 @@ description: >
   What this subagent extracts and from which data sources.
 model: sonnet
 allowed-tools: >
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 ---
 
 # Subagent title
@@ -82,6 +85,19 @@ Role and instructions...
 | `disable-model-invocation` | Optional | `true` for skills with side effects (PDF generation, file creation). |
 | `context` | Optional | `fork` to run in isolated subagent context. |
 | `agent` | Optional | Which subagent to use with `context: fork` (`Explore`, `Plan`, `general-purpose`, or custom). |
+
+## Business context file
+
+Skills auto-load `.agents/product-marketing-context.md` for business context
+(product details, targets, channels). A template is at
+`.agents/product-marketing-context.example.md`.
+
+Skills must handle the case where this file doesn't exist using the pattern:
+```
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
+```
+
+Always use `"No context file found."` as the fallback message — not an empty string.
 
 ## Rules
 

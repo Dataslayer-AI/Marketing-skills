@@ -6,10 +6,11 @@ description: >
   or recommendations.
 model: sonnet
 allowed-tools: >
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Bash(python *ds_utils.py *),
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 ---
 
 # Content performance subagent
@@ -20,17 +21,37 @@ You do not write full reports.
 
 ## Data to fetch
 
-Via Dataslayer MCP — last 30 days:
+Via Dataslayer MCP — use the date range provided by the orchestrator.
+Default if not specified: last 90 days (content needs longer windows to show patterns).
 
-GA4 (filter: blog and content pages):
-- Sessions, conversions, conversion rate per content page
-- Top 5 pages by conversions
-- Top 5 pages by sessions with conversion rate below 0.5%
-- Traffic source breakdown for content pages
-- New vs returning users on content
+GA4:
+- Sessions by landingPagePlusQueryString + sessionDefaultChannelGroup
+- Conversions by landingPagePlusQueryString + eventName
 
 Search Console (content URLs only):
 - Impressions, clicks, CTR, position per content page
+
+## Process data with ds_utils
+
+After fetching, process through ds_utils. Do not write inline scripts.
+The orchestrator provides the absolute path to `ds_utils.py` in its prompt —
+use that path. If not provided, fall back to `scripts/ds_utils.py`.
+
+```bash
+# Process GA4 pages — strips UTMs, aggregates, splits organic/paid,
+# classifies into organic_stars/zombies/hidden_gems/traffic_no_conv
+python <ds_utils_path> process-ga4-pages <ga4_sessions_file> <ga4_conversions_file>
+
+# Detect the right conversion event
+python <ds_utils_path> detect-conversion <ga4_conversions_file>
+
+# Validate
+python <ds_utils_path> validate <file> ga4
+```
+
+The `process-ga4-pages` output includes the full classification
+(organic_stars, zombies, hidden_gems, traffic_no_conv) with counts.
+Use this directly for the findings.
 
 ## Output format
 
@@ -41,7 +62,7 @@ CONTENT FINDINGS
 
 Status: [Green / Amber / Red]
 Total content pages analysed: [X]
-Total organic sessions to content (30d): [X]
+Total organic sessions to content (period): [X]
 Average content conversion rate: [X%]
 Content-attributed conversions: [X]
 

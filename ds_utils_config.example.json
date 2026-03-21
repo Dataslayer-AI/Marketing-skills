@@ -1,0 +1,17 @@
+{
+  "blog_patterns": ["/blog/", "/articles/", "/posts/"],
+  "app_patterns": [
+    "/admin", "/dashboard", "/app/",
+    "/login", "/signup", "/register",
+    "/settings", "/account", "/billing"
+  ],
+  "brand_keywords": ["your-brand-name"],
+  "default_vertical": "b2b_saas",
+  "organic_channels": [
+    "organic search", "organic social", "organic video"
+  ],
+  "paid_channels": [
+    "paid search", "paid social", "cross-network",
+    "paid video", "paid shopping", "display"
+  ]
+}

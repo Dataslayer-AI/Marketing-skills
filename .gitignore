@@ -7,6 +7,10 @@ Thumbs.db
 *.env.*
 dataslayer-config.json
 
+# Python
+__pycache__/
+*.pyc
+
 # Dependencies
 node_modules/
 
@@ -19,7 +23,3 @@ reports/
 # Documentation / internal reference (not part of the skills)
 docs/
 
-# Internal QA tools (audit, eval, linter)
-skills/ds-audit/
-skills/ds-eval/
-skills/ds-lint/

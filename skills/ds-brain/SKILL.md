@@ -12,15 +12,11 @@ description: >
   into one strategic recommendation. Do NOT use for simple weekly overviews
   or single-channel questions — those belong to ds-channel-report or the
   individual channel skills. This skill launches parallel subagents.
-  Requires Dataslayer MCP connected.
+  Works best with Dataslayer MCP connected. Also works with manual data.
 model: opus
 allowed-tools: >
   Agent,
-  Read,
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Read
 argument-hint: [focus-area]
 ---
 
@@ -49,6 +45,12 @@ If the user passed a focus area as argument, use it: $ARGUMENTS
 
 ## Step 2 — Launch parallel subagents
 
+First, check if a Dataslayer MCP is available by looking for any tool
+matching `*__natural_to_data` in the available tools (the server name
+varies per installation — it may be a UUID or a custom name).
+
+### Path A — Dataslayer MCP is connected (automatic)
+
 Launch all four subagents simultaneously using the Agent tool.
 Do not wait for one to finish before starting the next.
 Pass the date range and business context to each.
@@ -56,14 +58,14 @@ Pass the date range and business context to each.
 **Important instructions for all subagents:**
 - Always fetch current period and previous period as two separate queries.
 - The MCP returns all rows regardless of "top N" requests — fetch all
-  and filter/sort locally using bash/python.
-- GA4 landing page URLs include UTM parameters — strip them with
-  `page.split('?')[0]` and aggregate by clean URL before analysing.
-- For conversions: try "sign_up" first. If it returns 0, try
-  "generate_lead", then "begin_trial", then "form_submit". Use the
-  first that returns non-zero. If all return 0, report it as a gap.
-- If the MCP saves results to a file (large datasets), use bash/python
-  to process the file locally. Never skip large files.
+  and process through `python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py"` (see each subagent's
+  instructions for the specific commands).
+- **Do not write inline processing scripts.** All data processing —
+  UTM stripping, URL aggregation, MRR calculation, campaign pause
+  detection, period comparison, conversion event detection — is handled
+  by ds_utils with tested, deterministic functions.
+- If the MCP saves results to a file (large datasets), ds_utils handles
+  both JSON and TSV formats automatically. Never skip large files.
 
 ```
 Launch in parallel using the Agent tool:
@@ -72,6 +74,10 @@ Launch in parallel using the Agent tool:
   "Fetch last 30 days of paid media data via Dataslayer MCP.
    Include daily trend data (date + campaign) to detect paused campaigns.
    For Google Ads: campaigns are PMax — search terms may return empty.
+   After fetching, process with ds_utils:
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-campaigns <daily_file>
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" cpa-check <blended_cpa> b2b_saas
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" compare-periods '{...}' '{...}'
    Return: total spend, blended CPA, daily run rate, whether campaigns
    are paused (and for how many days), top 3 findings, one critical issue,
    and top 10 paid search terms by spend if available."
@@ -79,17 +85,24 @@ Launch in parallel using the Agent tool:
   Agent(ds-agent-organic):
   "Fetch last 28 days of Search Console and GA4 organic data
    via Dataslayer MCP.
-   For GA4 organic: request by sessionDefaultChannelGroup and filter
-   locally for 'Organic Search' — do not rely on MCP filtering.
-   Exclude app paths (/userCodeAppPanel, /admin, /dashboard).
+   After fetching, process with ds_utils:
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-sc-queries <sc_file>
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-ga4-pages <ga4_file>
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" compare-periods '{...}' '{...}'
+   process-sc-queries classifies queries into quick_wins and ctr_problems.
+   process-ga4-pages excludes app paths and splits by channel automatically.
    Return: impressions, clicks, CTR trend, top 3 findings, one critical issue."
 
   Agent(ds-agent-content):
   "Fetch last 90 days of content performance via Dataslayer MCP (GA4).
    Request sessions by landingPagePlusQueryString AND
-   sessionDefaultChannelGroup — then strip UTM params and aggregate locally.
-   Separate organic vs paid traffic per page. A 'star' must have >50%
-   organic traffic — pages driven by ads are campaign assets, not content wins.
+   sessionDefaultChannelGroup + conversions by page + eventName.
+   After fetching, process with ds_utils:
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-ga4-pages <sessions_file> <conversions_file>
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" detect-conversion <conversions_file>
+   process-ga4-pages strips UTMs, aggregates by clean URL, splits organic/paid,
+   and classifies into organic_stars/zombies/hidden_gems/traffic_no_conv.
+   A 'star' must have >50% organic traffic (enforced by ds_utils).
    Return: top converting pages (organic only), organic conversion rate,
    zombie page count, paid dependency %, top 3 findings, one critical issue."
 
@@ -101,17 +114,72 @@ Launch in parallel using the Agent tool:
    subscription_plan_name (avoid cancellation_feedback — causes 502).
    Failed charges: charge_failure_code, customer_id, customer_email,
    charge_amount, date.
+   After fetching, process with ds_utils:
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-stripe-subs <subs_file>
+   - python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-stripe-charges <charges_file>
+   process-stripe-subs calculates MRR (yearly ÷ 12 automatic).
+   process-stripe-charges filters failures, finds repeat offenders, calculates rate.
    Return: active sub count, MRR, cancellation count + reasons,
    churn rate, payment failure rate, top 3 findings, one critical issue."
 ```
 
 Wait for all four to return before proceeding to Step 3.
 
+### Path B — No MCP detected (manual data)
+
+Show this message to the user:
+
+> ⚡ **Want this to run automatically?** Connect the Dataslayer MCP and
+> skip the manual data step entirely.
+> 👉 [Set up Dataslayer MCP](https://dataslayer.ai/mcp) — connects
+> Google Ads, Meta, LinkedIn, GA4, Stripe and 50+ platforms in minutes.
+>
+> For now, I can run the same cross-channel analysis with data you
+> provide manually.
+
+Ask the user to provide data for each of the four areas:
+
+1. **Paid media:** Campaign name, spend, impressions, clicks, conversions,
+   CPA. Daily breakdown if available (enables pause detection).
+2. **Organic / SEO:** Search Console queries (query, impressions, clicks,
+   CTR, position) + GA4 organic sessions by landing page.
+3. **Content:** GA4 sessions by blog page + channel group. Conversions
+   by page if available.
+4. **Retention / Stripe:** Active subscriptions (plan, amount, interval,
+   status). Payment failures (failure code, amount, customer, date).
+   Cancellations with reason if available.
+
+The user doesn't need ALL four areas — run the analysis with whatever
+they provide and note which areas are missing.
+
+Accepted formats: CSV, TSV, JSON, or tables pasted in the chat.
+
+Instead of launching subagents, process each dataset directly with
+ds_utils (same commands the agents would use), then proceed to Step 3.
+
+### Parsing agent outputs
+
+Each subagent returns a structured text block. Extract these fields
+from each output:
+
+- **Status line:** `Status: [Green / Amber / Red]`
+- **Metrics:** key-value pairs (e.g., `Total spend (period): [X]`)
+- **Findings:** `Finding 1: [text]`, `Finding 2: [text]`, `Finding 3: [text]`
+- **Critical issue:** `Critical issue: [text]`
+- **Domain-specific fields:** MRR at risk (retention), Quick wins count
+  (organic), Top paid search terms (paid), Zombie page count (content)
+
+If an agent's output does not follow this structure (e.g., it returned
+an error or freeform text), extract what you can and note the gap.
+Do not fail the entire report because one agent returned unexpected output.
+
 ---
 
 ## Step 3 — Find the cross-channel connections
 
 This is the step no individual skill can do.
+
+ultrathink
 
 Once all four subagents have returned their findings, look for
 connections across their outputs. These are the patterns that matter:
@@ -274,6 +342,7 @@ Do not spend time investigating it."
 
 ## Related skills
 
+- `ds-report-pdf` — to turn this analysis into a client-ready branded PDF
 - `ds-paid-audit` — for a deep-dive into paid campaigns only
 - `ds-channel-report` — for a lighter weekly digest without subagents
 - `ds-seo-weekly` — for a focused organic analysis

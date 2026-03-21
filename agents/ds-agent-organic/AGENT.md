@@ -6,10 +6,11 @@ description: >
   or recommendations.
 model: sonnet
 allowed-tools: >
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Bash(python *ds_utils.py *),
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 ---
 
 # Organic search subagent
@@ -23,14 +24,33 @@ findings object. You do not write full reports.
 Via Dataslayer MCP — last 28 days vs previous 28 days:
 
 Search Console:
-- Total impressions, clicks, CTR, average position
-- Top 10 queries by impressions with CTR and position
-- Queries with position 4–15 and impressions > 200 (quick wins)
-- Queries with position 1–10 and CTR below 2% (CTR problems)
+- Total impressions, clicks, CTR, average position (current + previous)
+- All queries with impressions, clicks, CTR, position (current)
 
 GA4:
-- Organic sessions, users, conversions, conversion rate
-- Top 10 organic landing pages by sessions
+- Sessions by landingPagePlusQueryString + sessionDefaultChannelGroup (current)
+- Organic sessions, users, conversions, conversion rate (current + previous)
+
+## Process data with ds_utils
+
+After fetching, process through ds_utils. Do not write inline scripts.
+The orchestrator provides the absolute path to `ds_utils.py` in its prompt —
+use that path. If not provided, fall back to `scripts/ds_utils.py`.
+
+```bash
+# Classify SC queries into quick_wins (pos 4-15, imp >200),
+# ctr_problems (pos 1-10, CTR <3%), high_impression_low_ctr
+python <ds_utils_path> process-sc-queries <sc_queries_file>
+
+# Process GA4 organic pages — strips UTMs, excludes app paths, splits by channel
+python <ds_utils_path> process-ga4-pages <ga4_sessions_file>
+
+# Compare periods
+python <ds_utils_path> compare-periods '{"impressions":X,"clicks":Y}' '{"impressions":X2,"clicks":Y2}'
+
+# Validate
+python <ds_utils_path> validate <file> search_console
+```
 
 ## Output format
 

@@ -51,8 +51,11 @@ WARNING_L  = colors.HexColor("#fdf5e8")
 DANGER     = colors.HexColor("#b83232")
 DANGER_L   = colors.HexColor("#fdf0f0")
 
-LOGO_MAIN  = "/home/claude/dataslayer_logo_main.png"
-LOGO_SMALL = "/home/claude/dataslayer_logo_small.png"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT  = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", ".."))
+
+LOGO_MAIN  = os.path.join(REPO_ROOT, "dataslayer_logo_main.png")
+LOGO_SMALL = os.path.join(REPO_ROOT, "dataslayer_logo_small.png")
 
 def ps(name, **kw):
     return ParagraphStyle(name, **kw)
@@ -266,9 +269,9 @@ def on_page(canvas, doc):
     canvas.restoreState()
 
 def build():
-    import os as _os
-    _os.makedirs("/home/claude/reports", exist_ok=True)
-    out = "/home/claude/reports/Dataslayer_Weekly_Report_Mar11_17_2026_v3.pdf"
+    reports_dir = os.path.join(REPO_ROOT, "reports")
+    os.makedirs(reports_dir, exist_ok=True)
+    out = os.path.join(reports_dir, "Dataslayer_Weekly_Report_Mar11_17_2026_v3.pdf")
     doc = SimpleDocTemplate(out, pagesize=A4,
         leftMargin=18*mm, rightMargin=18*mm,
         topMargin=18*mm, bottomMargin=20*mm)

@@ -1,15 +1,17 @@
 # Dataslayer Marketing Skills for Claude Code
 
-**The only marketing skills that work with real data.** Connect Claude to your actual Google Ads, GA4, Search Console, Meta Ads, LinkedIn Ads and 50+ platforms — no copy-pasting, no exports, no manual work.
+**Marketing analysis skills with a real analysis engine.** Audit paid campaigns, find SEO opportunities, detect churn signals, and generate branded PDF reports — powered by 113 tested functions that handle the math deterministically.
 
-Works with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
+Works with any data: connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching from 50+ platforms, or paste your own CSV/JSON manually.
+
+Compatible with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
 
 ---
 
 ## Table of contents
 
 - [Installation](#installation)
-- [Requirements](#requirements)
+- [Two ways to use](#two-ways-to-use-these-skills)
 - [What is Dataslayer](#what-is-dataslayer)
 - [Why this is different](#why-this-is-different-from-every-other-marketing-skills-repo)
 - [Skills overview](#skills-overview)
@@ -20,6 +22,7 @@ Works with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor
 - [ds-seo-weekly](#ds-seo-weekly)
 - [ds-content-perf](#ds-content-perf)
 - [ds-churn-signals](#ds-churn-signals)
+- [Business context](#business-context-optional-but-recommended)
 - [Quick start](#quick-start)
 - [Supported platforms](#supported-platforms)
 - [Contributing](#contributing)
@@ -28,49 +31,85 @@ Works with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor
 
 ## Installation
 
-These skills work in two environments. Choose the one that matches how you use Claude.
-
 ### On claude.ai (web, desktop, or mobile app)
 
-Upload the zip file directly — no terminal needed.
+No terminal needed. Each skill is uploaded individually as a zip file.
 
-1. Download **[dataslayer-skills.zip](https://github.com/Dataslayer-AI/Marketing-skills/releases)**
-2. Go to [claude.ai](https://claude.ai) → Settings → Skills
-3. Click **Upload skill** and select the zip file
-4. Done — the skills are available in every conversation
+1. Go to [github.com/Dataslayer-AI/Marketing-skills](https://github.com/Dataslayer-AI/Marketing-skills)
+2. Download or clone the repository (if GitHub shows both `.zip` and `.tar.gz`, pick **`.zip`** — ignore `.tar.gz`)
+3. Unzip the download. Inside the `skills/` folder you'll find one subfolder per skill (`ds-paid-audit/`, `ds-brain/`, etc.)
+4. **Compress each skill folder individually** into its own zip file. For example, right-click the `ds-paid-audit` folder → Compress (macOS) or Send to → Compressed folder (Windows). The resulting zip should contain `ds-paid-audit/SKILL.md` inside — not loose files at the root
+5. In claude.ai, go to **Customize → Skills**
+6. Click the **+** button → **Upload a skill** → select one of the zip files you just created
+7. Repeat for each skill you want to install
 
-No installation. No command line. Just upload and start using them.
+> **Important:** You cannot upload the entire repository as a single zip — Claude expects one skill per zip file, each containing a folder with a `SKILL.md` inside.
 
----
+### On Claude Code (terminal)
 
-### With Claude Code (terminal — for developers)
+From your project directory:
 
-If you use [Claude Code](https://docs.anthropic.com/en/docs/claude-code):
 ```bash
-# Option A — CLI
-npx skills add Dataslayer-AI/Marketing-skills
+git clone https://github.com/Dataslayer-AI/Marketing-skills.git .marketing-skills-tmp
 
-# Option B — Clone and copy
-git clone https://github.com/Dataslayer-AI/Marketing-skills.git
-cp -r Marketing-skills/skills/* .agents/skills/
-cp -r Marketing-skills/agents/* .agents/
+cp -r .marketing-skills-tmp/skills/*  .claude/skills/
+cp -r .marketing-skills-tmp/agents/*  .claude/agents/
+cp .marketing-skills-tmp/scripts/ds_utils.py .claude/scripts/
+
+rm -rf .marketing-skills-tmp
 ```
 
-Or via the Claude Code plugin system:
+Restart Claude Code. The skills are auto-discovered — try `/ds-paid-audit`.
+
+### Set up your business context (optional)
+
+This tells the skills about your product, targets, and channels — so
+analysis is relevant from the first run instead of asking setup questions.
+
+If you installed via Claude Code (terminal):
+```bash
+cp .agents/product-marketing-context.example.md .agents/product-marketing-context.md
+# Edit the file with your details
 ```
-/plugin marketplace add Dataslayer-AI/Marketing-skills
-/plugin install dataslayer-skills
-```
+
+If you installed via claude.ai (web): business context is not required — skills will ask a setup question on the first run.
 
 ---
 
-## Requirements
+## Two ways to use these skills
 
-1. **A Dataslayer account** — [sign up free](https://app.dataslayer.ai/signup)
-2. **Dataslayer MCP installed** — [setup guide](https://dataslayer.ai/mcp) (~5 minutes)
-3. **Claude Code** or any agent that supports the Agent Skills spec
+### ⚡ Automatic mode — with Dataslayer MCP (recommended)
 
-The Advanced plan or higher is required for MCP access.
+Connect the [Dataslayer MCP](https://dataslayer.ai/mcp) and the skills
+fetch your live data automatically. No exports, no copy-pasting.
+
+```
+You:    "Audit my Google Ads campaigns"
+Claude: [fetches live data from Google Ads, Meta, GA4...]
+        "Your Europe campaign has a CPA of €84 vs your €52 target.
+         Here are 3 specific actions to fix it this week."
+```
+
+**Setup:** [dataslayer.ai/mcp](https://dataslayer.ai/mcp) — takes ~5 minutes.
+Requires a Dataslayer Advanced plan or higher.
+
+### 📋 Manual mode — without any MCP
+
+Don't have Dataslayer yet? The skills still work. Paste your data
+(CSV, TSV, JSON, or a table in the chat) and get the same analysis,
+same benchmarks, same recommendations.
+
+```
+You:    "Audit my Google Ads campaigns"
+Claude: "I don't detect a Dataslayer MCP. You can set one up at
+         dataslayer.ai/mcp for automatic data fetching.
+
+         For now, paste or upload your campaign data and I'll
+         run the same analysis. Required columns: campaign name,
+         impressions, clicks, cost, conversions."
+```
+
+Same analysis engine. Same quality. Just less automation.
 
 ---
 
@@ -86,21 +125,27 @@ The [Dataslayer MCP](https://dataslayer.ai/mcp) is what makes these skills diffe
 
 ## Why this is different from every other marketing skills repo
 
-Every other marketing skills repository gives Claude instructions on *how* to analyze your data. But when you actually run them, Claude says:
+Other marketing skills repos give Claude generic instructions. These skills
+include a tested analysis engine — `ds_utils.py` with 113 tests — that
+handles UTM stripping, page classification, MRR calculation, campaign
+pause detection, CPA sanity checks, and period comparison deterministically.
 
-> "Sure! Please paste your campaign data below..."
+**The analysis is the product.** Whether data comes from Dataslayer MCP
+automatically or from a CSV you paste manually, the same engine runs:
+same benchmarks, same classifications, same actionable output.
 
-These skills connect directly to the [Dataslayer MCP](https://dataslayer.ai/mcp). Claude fetches your real data automatically. No CSV exports. No copy-pasting. No context window limits.
+With the Dataslayer MCP connected, it goes from good to effortless:
 ```
-# Every other skills repo:
-You:   "Audit my Google Ads campaigns"
-Claude: "Please paste your campaign performance data..."
+# Without Dataslayer MCP (still works):
+You:    "Audit my Google Ads campaigns"
+Claude: "Paste your campaign data — I need: campaign, spend, clicks, conversions"
+You:    [pastes CSV]
+Claude: "Your Europe campaign has a CPA of €84 vs your €52 target..."
 
-# Dataslayer skills:
-You:   "Audit my Google Ads campaigns"
-Claude: [fetches live data] "Your Europe campaign has a CPA of €84
-        vs your €52 target. The issue is audience overlap in ad group 3.
-        Here are 3 specific actions to fix it this week."
+# With Dataslayer MCP (zero friction):
+You:    "Audit my Google Ads campaigns"
+Claude: [fetches live data automatically]
+        "Your Europe campaign has a CPA of €84 vs your €52 target..."
 ```
 
 ---
@@ -116,6 +161,8 @@ Claude: [fetches live data] "Your Europe campaign has a CPA of €84
 | [`ds-seo-weekly`](#ds-seo-weekly) | SEO opportunities: quick wins, CTR problems, ranking drops | Analysis |
 | [`ds-content-perf`](#ds-content-perf) | Content that converts vs content that just gets traffic | Analysis |
 | [`ds-churn-signals`](#ds-churn-signals) | Accounts about to cancel — before they hit the button | Analysis |
+
+The repo also includes three development/QA tools (`ds-lint`, `ds-eval`, `ds-audit`) used for validating and testing skills. See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 ---
 
@@ -281,6 +328,20 @@ Real reason: Never got value. Price was the excuse, not the cause."
 
 ---
 
+## Business context (optional but recommended)
+
+Every skill tries to load `.agents/product-marketing-context.md` automatically. This file tells Claude about your product, targets, and channels — so it can give relevant analysis instead of asking you setup questions every time.
+
+To set it up (from the repo root):
+```bash
+cp .agents/product-marketing-context.example.md .agents/product-marketing-context.md
+# Edit the file with your details
+```
+
+Without this file, skills still work — they'll just ask a fallback question on the first run.
+
+---
+
 ## Quick start
 ```
 "Give me the full picture"
@@ -309,11 +370,17 @@ Real reason: Never got value. Price was the excuse, not the cause."
 
 ## Supported platforms
 
-**Paid media:** Google Ads, Meta Ads (Facebook/Instagram), LinkedIn Ads, TikTok Ads, Reddit Ads, Microsoft Ads, Pinterest Ads
+**Paid media (full audit support):** Google Ads, Meta Ads (Facebook/Instagram), LinkedIn Ads
+
+**Paid media (basic metrics in cross-channel reports):** TikTok Ads, Reddit Ads
 
 **Analytics:** Google Analytics 4, Google Search Console
 
+**Retention:** Stripe (subscription health, payment failures, churn signals)
+
 **Destinations:** Google Sheets, Looker Studio, BigQuery, Snowflake, Excel
+
+Dataslayer connects 50+ platforms — the skills above cover the channels with dedicated analysis logic. Other channels connected via Dataslayer will appear in raw data fetches but won't have skill-specific audit logic.
 
 Full connector list at [dataslayer.ai/connectors](https://dataslayer.ai/connectors)
 

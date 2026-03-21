@@ -1,0 +1,207 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Triggering accuracy tests for Marketing-skills
+#
+# Each test defines a user input phrase and which skill should (or should not)
+# be triggered by it. Run via ds-eval skill.
+#
+# Structure:
+#   input:              What the user says
+#   expected_skill:     The skill that SHOULD trigger
+#   should_not_trigger: Skills that MUST NOT trigger for this input
+#   notes:              Why this test exists (optional)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── ds-paid-audit ──────────────────────────────────────────────────────────────
+- input: "audit my Google Ads campaigns"
+  expected_skill: ds-paid-audit
+  should_not_trigger: [ds-channel-report, ds-brain, ds-seo-weekly]
+
+- input: "why is my CPA so high"
+  expected_skill: ds-paid-audit
+  should_not_trigger: [ds-channel-report, ds-content-perf]
+
+- input: "check my Meta campaigns"
+  expected_skill: ds-paid-audit
+  should_not_trigger: [ds-channel-report, ds-brain]
+
+- input: "what's wrong with my ads"
+  expected_skill: ds-paid-audit
+  should_not_trigger: [ds-brain, ds-seo-weekly]
+
+- input: "review my paid media"
+  expected_skill: ds-paid-audit
+  should_not_trigger: [ds-channel-report]
+
+- input: "where am I wasting ad budget"
+  expected_skill: ds-paid-audit
+  should_not_trigger: [ds-channel-report, ds-brain]
+  notes: "Tests 'waste' keyword without explicit 'audit' mention"
+
+# ── ds-channel-report ──────────────────────────────────────────────────────────
+- input: "weekly report"
+  expected_skill: ds-channel-report
+  should_not_trigger: [ds-brain, ds-seo-weekly]
+
+- input: "how did we do this week"
+  expected_skill: ds-channel-report
+  should_not_trigger: [ds-brain, ds-paid-audit]
+
+- input: "give me a marketing summary"
+  expected_skill: ds-channel-report
+  should_not_trigger: [ds-brain]
+  notes: "'summary' should trigger channel-report, not brain — brain is for strategic synthesis"
+
+- input: "what happened with our marketing this week"
+  expected_skill: ds-channel-report
+  should_not_trigger: [ds-brain, ds-paid-audit]
+
+- input: "cross-channel performance"
+  expected_skill: ds-channel-report
+  should_not_trigger: [ds-brain]
+  notes: "Cross-channel without 'full picture' should stay at report level"
+
+# ── ds-brain ───────────────────────────────────────────────────────────────────
+- input: "give me the full picture of everything"
+  expected_skill: ds-brain
+  should_not_trigger: [ds-channel-report, ds-paid-audit]
+
+- input: "full marketing review"
+  expected_skill: ds-brain
+  should_not_trigger: [ds-channel-report]
+
+- input: "what should I focus on this week"
+  expected_skill: ds-brain
+  should_not_trigger: [ds-channel-report, ds-paid-audit]
+  notes: "Strategic question implies cross-channel intelligence"
+
+- input: "marketing intelligence report"
+  expected_skill: ds-brain
+  should_not_trigger: [ds-channel-report]
+
+- input: "how is everything doing across all channels"
+  expected_skill: ds-brain
+  should_not_trigger: [ds-channel-report]
+  notes: "'everything' + 'all channels' signals brain, not just report"
+
+# ── ds-seo-weekly ──────────────────────────────────────────────────────────────
+- input: "how is our organic doing"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-content-perf, ds-channel-report]
+
+- input: "check Search Console"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-channel-report, ds-content-perf]
+
+- input: "why did we lose rankings"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-content-perf, ds-brain]
+
+- input: "find quick wins for SEO"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-content-perf, ds-channel-report]
+
+- input: "impressions dropped"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-paid-audit]
+  notes: "'impressions' without 'ads' context should default to organic"
+
+- input: "CTR is low on search"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-paid-audit, ds-content-perf]
+
+# ── ds-content-perf ────────────────────────────────────────────────────────────
+- input: "how is our blog doing"
+  expected_skill: ds-content-perf
+  should_not_trigger: [ds-seo-weekly, ds-channel-report]
+
+- input: "which posts are driving trials"
+  expected_skill: ds-content-perf
+  should_not_trigger: [ds-seo-weekly]
+
+- input: "is our content working"
+  expected_skill: ds-content-perf
+  should_not_trigger: [ds-seo-weekly, ds-channel-report]
+
+- input: "what should we write next"
+  expected_skill: ds-content-perf
+  should_not_trigger: [ds-seo-weekly]
+  notes: "Content strategy question, not SEO"
+
+- input: "which articles bring the most signups"
+  expected_skill: ds-content-perf
+  should_not_trigger: [ds-seo-weekly, ds-channel-report]
+
+# ── ds-churn-signals ───────────────────────────────────────────────────────────
+- input: "who might cancel next month"
+  expected_skill: ds-churn-signals
+  should_not_trigger: [ds-paid-audit, ds-content-perf]
+
+- input: "churn analysis"
+  expected_skill: ds-churn-signals
+  should_not_trigger: [ds-channel-report, ds-brain]
+
+- input: "accounts at risk"
+  expected_skill: ds-churn-signals
+  should_not_trigger: [ds-paid-audit]
+
+- input: "why are people leaving"
+  expected_skill: ds-churn-signals
+  should_not_trigger: [ds-content-perf, ds-channel-report]
+
+- input: "inactive accounts"
+  expected_skill: ds-churn-signals
+  should_not_trigger: [ds-brain]
+
+- input: "predict churn"
+  expected_skill: ds-churn-signals
+  should_not_trigger: [ds-channel-report]
+
+# ── ds-report-pdf ──────────────────────────────────────────────────────────────
+- input: "generate a PDF report for my client"
+  expected_skill: ds-report-pdf
+  should_not_trigger: [ds-channel-report, ds-brain]
+
+- input: "create a branded report"
+  expected_skill: ds-report-pdf
+  should_not_trigger: [ds-channel-report]
+
+- input: "export to PDF"
+  expected_skill: ds-report-pdf
+  should_not_trigger: [ds-channel-report, ds-brain]
+
+- input: "monthly report PDF for Acme Corp"
+  expected_skill: ds-report-pdf
+  should_not_trigger: [ds-channel-report]
+  notes: "Client name + PDF = report-pdf, not channel-report"
+
+# ── Ambiguous cases (boundary tests) ──────────────────────────────────────────
+- input: "organic traffic report"
+  expected_skill: ds-seo-weekly
+  should_not_trigger: [ds-content-perf]
+  notes: "'organic traffic' should go to SEO, not content — content focuses on conversions"
+
+- input: "blog SEO"
+  expected_skill: ds-content-perf
+  should_not_trigger: [ds-seo-weekly]
+  notes: "'blog' is the anchor — content-perf owns blog analysis even with SEO mention"
+
+- input: "weekly metrics"
+  expected_skill: ds-channel-report
+  should_not_trigger: [ds-brain]
+  notes: "Generic 'metrics' without strategic intent = channel report"
+
+- input: "retention and acquisition analysis"
+  expected_skill: ds-brain
+  should_not_trigger: [ds-churn-signals, ds-paid-audit]
+  notes: "Cross-domain (retention + acquisition) implies brain orchestration"
+
+# ── Negative tests (should NOT trigger any marketing skill) ────────────────────
+- input: "write a Python function to sort a list"
+  expected_skill: none
+  should_not_trigger: [ds-paid-audit, ds-channel-report, ds-brain, ds-seo-weekly, ds-content-perf, ds-churn-signals, ds-report-pdf]
+  notes: "General programming — no marketing skill should fire"
+
+- input: "what's the weather today"
+  expected_skill: none
+  should_not_trigger: [ds-paid-audit, ds-channel-report, ds-brain, ds-seo-weekly, ds-content-perf, ds-churn-signals, ds-report-pdf]
+  notes: "Completely unrelated — no marketing skill should fire"

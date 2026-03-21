@@ -7,14 +7,16 @@ description: >
   cancel", "accounts at risk", "why are people leaving", "usage drop",
   "inactive accounts", "retention analysis", "predict churn", or asks about
   subscription health, cancellation patterns, or which users are disengaged.
-  Requires Dataslayer MCP connected with internal analytics data.
+  Works best with Dataslayer MCP connected (Stripe + analytics).
+  Also works with manual data.
 model: sonnet
 allowed-tools: >
   Read,
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Bash(python *ds_utils.py *),
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 argument-hint: [risk-tier-filter]
 ---
 
@@ -47,7 +49,13 @@ If the user passed a risk tier filter as argument, focus on: $ARGUMENTS
 
 ---
 
-## Step 2 — Fetch data via Dataslayer MCP
+## Step 2 — Get the data
+
+First, check if a Dataslayer MCP is available by looking for any tool
+matching `*__natural_to_data` in the available tools (the server name
+varies per installation — it may be a UUID or a custom name).
+
+### Path A — Dataslayer MCP is connected (automatic)
 
 **Primary data source: Stripe** (subscription and payment data).
 If a database connection is also available, use it for product usage data.
@@ -103,11 +111,70 @@ GA4 (supplementary):
   - Engagement patterns on product pages (session duration, feature usage)
 ```
 
-After fetching, calculate:
-- MRR from active subscriptions (yearly amounts ÷ 12 for monthly equiv.)
-- Churn rate: cancelled / (active + cancelled) over the period
-- Payment failure rate: failed charges / total charges
-- Revenue at risk: sum of amounts from failed charges by unique customer
+### Path B — No MCP detected (manual data)
+
+Show this message to the user:
+
+> ⚡ **Want this to run automatically?** Connect the Dataslayer MCP and
+> skip the manual data step entirely.
+> 👉 [Set up Dataslayer MCP](https://dataslayer.ai/mcp) — connects
+> Google Ads, Meta, LinkedIn, GA4, Stripe and 50+ platforms in minutes.
+>
+> For now, I can run the same analysis with data you provide manually.
+
+Ask the user to provide their Stripe / subscription data.
+
+**Required — Active subscriptions:**
+- Subscription status (active, trialing, cancelled)
+- Plan name
+- Plan interval (month, year)
+- Plan amount
+- Subscription count
+
+**Required — Payment failures (for involuntary churn):**
+- Charge status
+- Failure code
+- Charge amount
+- Customer ID or email
+- Date
+
+**Optional (improve the analysis):**
+- Cancellation reason
+- Revenue by date (last 90 days, for trend detection)
+
+Accepted formats: CSV, TSV, JSON, or Stripe Dashboard exports.
+Export from Stripe → Subscriptions → Export, and Stripe → Payments → Export.
+
+Once you have the data, continue to "Process data with ds_utils" below.
+
+### Process data with ds_utils
+
+After the MCP returns data, process through ds_utils. **Do not write inline
+calculation scripts — the formulas are tested and deterministic.**
+
+```bash
+# 1. Calculate MRR from active subscriptions (yearly ÷ 12 automatically)
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-stripe-subs <active_subs_file>
+# Output: JSON with total_mrr, active_subscriptions, by_plan
+
+# 2. Analyze payment failures — auto-detects column names,
+#    filters for failed charges, groups by customer, finds repeat offenders
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-stripe-charges <charges_file>
+# Output: JSON with failed_charges, failure_rate, repeat_failures[],
+#         mrr_at_risk, status (Green/Amber/Red)
+
+# 3. Validate MCP results before analysing
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" validate <file> stripe
+
+# 4. CPA sanity check (if cross-referencing with paid data)
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" cpa-check <cpa_value> b2b_saas
+```
+
+Use the ds_utils output directly for:
+- MRR from active subscriptions (yearly amounts ÷ 12 handled automatically)
+- Churn rate: use the active count from step 1 + cancellation count
+- Payment failure rate and repeat offenders: from step 2
+- Revenue at risk: `mrr_at_risk` from step 2
 
 ---
 

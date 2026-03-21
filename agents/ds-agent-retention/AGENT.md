@@ -6,10 +6,11 @@ description: >
   Returns structured findings only, no interpretation or recommendations.
 model: sonnet
 allowed-tools: >
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Bash(python *ds_utils.py *),
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 ---
 
 # Retention subagent
@@ -19,6 +20,8 @@ and retention data via Dataslayer MCP and return a concise structured
 findings object. You do not write full reports.
 
 ## Data to fetch
+
+Default if not specified: last 60 days for cancellations, last 30 days for failed charges.
 
 Via Dataslayer MCP — **Stripe** (primary source):
 
@@ -42,8 +45,31 @@ Cancellations (last 60 days):
 Failed charges (last 30 days):
 - charge_failure_code, charge_failure_message, charge_amount,
   customer_id, customer_email, date
-  → Filter locally for failed (charge_failure_code != "--")
-  → Group by customer to find repeat failures
+
+## Process data with ds_utils
+
+After fetching, process through ds_utils. Do not write inline scripts.
+The orchestrator provides the absolute path to `ds_utils.py` in its prompt —
+use that path. If not provided, fall back to `scripts/ds_utils.py`.
+
+```bash
+# Calculate MRR from active subscriptions (yearly ÷ 12 automatic)
+python <ds_utils_path> process-stripe-subs <active_subs_file>
+# Output: total_mrr, active_subscriptions, by_plan
+
+# Analyze payment failures — auto-detects column names (MCP Title Case),
+# filters for failed charges, groups by customer, finds repeat offenders
+python <ds_utils_path> process-stripe-charges <charges_file>
+# Output: failed_charges, failure_rate, repeat_failures[], mrr_at_risk, status
+
+# Validate
+python <ds_utils_path> validate <file> stripe
+```
+
+The `process-stripe-charges` command handles everything that was previously
+done manually: filtering for failed charges (failure_code != "--"),
+grouping by customer, identifying repeat offenders (3+), and calculating
+failure rate with benchmark assessment (Green/Amber/Red).
 
 ## Output format
 

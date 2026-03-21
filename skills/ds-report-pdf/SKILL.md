@@ -6,8 +6,9 @@ description: >
   a PDF report", "create a client report", "export to PDF", "make a report
   for my client", "monthly report PDF", "branded report", or any request
   that implies a downloadable, shareable, professional document with
-  marketing performance data. Requires Dataslayer MCP connected.
-  Reads branding config from dataslayer-config.json if present.
+  marketing performance data. Works best with Dataslayer MCP connected.
+  Also works with manual data. Reads branding config from
+  dataslayer-config.json if present.
 model: opus
 disable-model-invocation: true
 allowed-tools: >
@@ -17,10 +18,10 @@ allowed-tools: >
   Bash(pip *),
   Bash(python *),
   Bash(mkdir *),
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 argument-hint: "[client-name] [period]"
 ---
 
@@ -41,7 +42,7 @@ and adapt it to the actual data fetched from Dataslayer MCP.
 ## Step 1 — Read branding config
 
 Business context (auto-loaded):
-!`cat .agents/product-marketing-context.md 2>/dev/null || echo ""`
+!`cat .agents/product-marketing-context.md 2>/dev/null || echo "No context file found."`
 
 Branding config (auto-loaded):
 !`cat dataslayer-config.json 2>/dev/null || echo "No config file found. Using defaults."`
@@ -63,7 +64,13 @@ Extract from config (or use defaults):
 
 ---
 
-## Step 2 — Fetch data via Dataslayer MCP
+## Step 2 — Get the data
+
+First, check if a Dataslayer MCP is available by looking for any tool
+matching `*__natural_to_data` in the available tools (the server name
+varies per installation — it may be a UUID or a custom name).
+
+### Path A — Dataslayer MCP is connected (automatic)
 
 Fetch all configured channels in parallel for the report period.
 
@@ -93,7 +100,59 @@ Fetch in parallel (only channels listed in config, or all if not specified):
 ```
 
 Store all results in structured variables.
-Calculate month-over-month change for every key metric.
+
+### Path B — No MCP detected (manual data)
+
+Show this message to the user:
+
+> ⚡ **Want this to run automatically?** Connect the Dataslayer MCP and
+> skip the manual data step entirely.
+> 👉 [Set up Dataslayer MCP](https://dataslayer.ai/mcp) — connects
+> Google Ads, Meta, LinkedIn, GA4, Stripe and 50+ platforms in minutes.
+>
+> For now, I can generate the same branded PDF report with data you
+> provide manually.
+
+Ask the user to provide data for each channel they want in the report.
+
+**Per channel, required columns:**
+- Impressions, Clicks, CTR, Conversions
+- Spend / Cost and CPA (paid channels)
+
+**For the best report, also provide:**
+- Campaign-level breakdown (name, spend, conversions, CPA)
+- Weekly trend data (last 4 weeks)
+- Top queries from Search Console
+- GA4 traffic source breakdown
+
+Accepted formats: CSV, TSV, JSON, or tables pasted in the chat.
+
+Once you have the data, continue to "Process data with ds_utils" below.
+
+### Process data with ds_utils
+
+Before generating the PDF, process all MCP data through ds_utils
+for consistent calculations:
+
+```bash
+# Process GA4 pages (UTM stripping, classification)
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" process-ga4-pages <ga4_file>
+
+# Detect conversion event
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" detect-conversion <conversions_file>
+
+# Compare months
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" compare-periods '{"spend":X,"conversions":Y}' '{"spend":X2,...}'
+
+# CPA check
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" cpa-check <cpa> b2b_saas
+
+# Validate all data sources
+python "${CLAUDE_SKILL_DIR}/../../scripts/ds_utils.py" validate <file> <source>
+```
+
+Use the JSON output from ds_utils as the data source for the PDF script.
+This ensures the numbers in the PDF match what the other skills report.
 
 ---
 

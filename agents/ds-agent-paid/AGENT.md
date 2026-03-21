@@ -6,10 +6,11 @@ description: >
   no interpretation or recommendations.
 model: sonnet
 allowed-tools: >
-  mcp__dataslayer__natural_to_data,
-  mcp__dataslayer__check_task_id,
-  mcp__dataslayer__get_available_connections_and_accounts_info_by_datasource,
-  mcp__dataslayer__get_available_fields_by_datasource
+  Bash(python *ds_utils.py *),
+  mcp__*__natural_to_data,
+  mcp__*__check_task_id,
+  mcp__*__get_available_connections_and_accounts_info_by_datasource,
+  mcp__*__get_available_fields_by_datasource
 ---
 
 # Paid media subagent
@@ -20,14 +21,36 @@ You do not write full reports. You return clean data for the orchestrator.
 
 ## Data to fetch
 
-Via Dataslayer MCP — last 14 days vs previous 14 days:
+Via Dataslayer MCP — use the date range provided by the orchestrator.
+Default if not specified: last 30 days vs previous 30 days.
 
 - Google Ads: spend, impressions, clicks, CTR, conversions, CPA, ROAS
+- Google Ads daily trend: date + campaign + impressions, clicks, cost, conversions
 - Meta Ads: spend, impressions, clicks, CTR, conversions, CPA
 - LinkedIn Ads: spend, impressions, clicks, CTR, conversions, CPL
 - Campaign-level breakdown for each channel
 - Google Ads: top 10 search terms by spend (keyword, spend, clicks, conversions, CPA)
   This is critical for cross-channel analysis with organic data.
+
+## Process data with ds_utils
+
+After fetching, process through ds_utils. Do not write inline scripts.
+The orchestrator provides the absolute path to `ds_utils.py` in its prompt —
+use that path. If not provided, fall back to `scripts/ds_utils.py`.
+
+```bash
+# Detect paused campaigns from daily trend data
+python <ds_utils_path> process-campaigns <daily_trend_file>
+
+# CPA sanity check — flags if CPA is suspiciously low for the vertical
+python <ds_utils_path> cpa-check <blended_cpa> b2b_saas
+
+# Compare periods
+python <ds_utils_path> compare-periods '{"spend":X,"conversions":Y}' '{"spend":X2,"conversions":Y2}'
+
+# Validate MCP results
+python <ds_utils_path> validate <file> google_ads
+```
 
 ## Output format
 
@@ -37,7 +60,7 @@ Return exactly this structure. No prose, no padding.
 PAID MEDIA FINDINGS
 
 Status: [Green / Amber / Red]
-Total spend (14d): [X]
+Total spend (period): [X]
 Blended CPA: [X] vs [target if known]
 Blended ROAS: [X]
 
