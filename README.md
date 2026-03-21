@@ -1,16 +1,16 @@
-# Dataslayer Marketing Skills for Claude Code
+# Dataslayer Marketing Skills
 
 **Marketing analysis skills with a real analysis engine.** Audit paid campaigns, find SEO opportunities, detect churn signals, and generate branded PDF reports — powered by 113 tested functions that handle the math deterministically.
 
 Works with any data: connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching from 50+ platforms, or paste your own CSV/JSON manually.
 
-Compatible with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
+Compatible with [Claude Desktop](https://claude.ai/download), [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
 
 ---
 
 ## Table of contents
 
-- [Installation](#installation)
+- [Installation](#installation) — download, drag, done
 - [Two ways to use](#two-ways-to-use-these-skills)
 - [What is Dataslayer](#what-is-dataslayer)
 - [Why this is different](#why-this-is-different-from-every-other-marketing-skills-repo)
@@ -31,23 +31,43 @@ Compatible with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), C
 
 ## Installation
 
-### On claude.ai (web, desktop, or mobile app)
+### Download and install — 30 seconds
 
-No terminal needed. Each skill is uploaded individually as a zip file.
+1. **Download** [`dataslayer-marketing-skills.plugin`](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/dataslayer-marketing-skills.plugin)
+2. **Open** Claude Desktop
+3. **Drag** the file into the chat window
+4. **Click Install**
 
-1. Go to [github.com/Dataslayer-AI/Marketing-skills](https://github.com/Dataslayer-AI/Marketing-skills)
-2. Download or clone the repository (if GitHub shows both `.zip` and `.tar.gz`, pick **`.zip`** — ignore `.tar.gz`)
-3. Unzip the download. Inside the `skills/` folder you'll find one subfolder per skill (`ds-paid-audit/`, `ds-brain/`, etc.)
-4. **Compress each skill folder individually** into its own zip file. For example, right-click the `ds-paid-audit` folder → Compress (macOS) or Send to → Compressed folder (Windows). The resulting zip should contain `ds-paid-audit/SKILL.md` inside — not loose files at the root
-5. In claude.ai, go to **Customize → Skills**
-6. Click the **+** button → **Upload a skill** → select one of the zip files you just created
-7. Repeat for each skill you want to install
+That's it. All 7 skills, 4 agents, and the analysis engine are ready to use.
 
-> **Important:** You cannot upload the entire repository as a single zip — Claude expects one skill per zip file, each containing a folder with a `SKILL.md` inside.
+<!-- TODO: Add install demo GIF → ![Install in 30 seconds](assets/install-demo.gif) -->
 
-### On Claude Code (terminal)
+No terminal. No unzipping. No configuration.
 
-From your project directory:
+> Using claude.ai web or prefer to install only specific skills? See the [alternative methods](#individual-install) below.
+
+> **Next step:** connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching — or just paste your CSV/JSON data and start analyzing.
+
+---
+
+<a id="individual-install"></a>
+
+<details>
+<summary><strong>Alternative: install individual skills only</strong></summary>
+
+If you only want specific skills instead of the full suite:
+
+1. Download this repository as a ZIP from GitHub
+2. Unzip it — inside `skills/` you'll find one folder per skill
+3. Compress each skill folder individually (e.g., right-click `ds-paid-audit` → Compress)
+4. In Claude, go to **Customize → Skills → +** and upload each zip
+
+> **Important:** Each zip must contain the skill folder with its `SKILL.md` inside — not loose files. You cannot upload the entire repository as a single zip.
+
+</details>
+
+<details>
+<summary><strong>Alternative: clone for Claude Code / Cursor / Windsurf (terminal)</strong></summary>
 
 ```bash
 git clone https://github.com/Dataslayer-AI/Marketing-skills.git .marketing-skills-tmp
@@ -59,20 +79,9 @@ cp .marketing-skills-tmp/scripts/ds_utils.py .claude/scripts/
 rm -rf .marketing-skills-tmp
 ```
 
-Restart Claude Code. The skills are auto-discovered — try `/ds-paid-audit`.
+Restart Claude Code. Skills are auto-discovered — try `/ds-paid-audit`.
 
-### Set up your business context (optional)
-
-This tells the skills about your product, targets, and channels — so
-analysis is relevant from the first run instead of asking setup questions.
-
-If you installed via Claude Code (terminal):
-```bash
-cp .agents/product-marketing-context.example.md .agents/product-marketing-context.md
-# Edit the file with your details
-```
-
-If you installed via claude.ai (web): business context is not required — skills will ask a setup question on the first run.
+</details>
 
 ---
 
