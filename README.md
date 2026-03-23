@@ -4,13 +4,13 @@
 
 Works with any data: connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching from 50+ platforms, or paste your own CSV/JSON manually.
 
-Compatible with [Claude Desktop](https://claude.ai/download), [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
+Compatible with [Claude Desktop](https://claude.ai/download) (Cowork), [Claude Code](https://code.claude.com), Cursor, Windsurf, and any agent that supports the [Agent Skills spec](https://agentskills.io).
 
 ---
 
 ## Table of contents
 
-- [Installation](#installation) — download, drag, done
+- [Installation](#installation) — multiple methods, all under 2 minutes
 - [Two ways to use](#two-ways-to-use-these-skills)
 - [What is Dataslayer](#what-is-dataslayer)
 - [Why this is different](#why-this-is-different-from-every-other-marketing-skills-repo)
@@ -31,20 +31,28 @@ Compatible with [Claude Desktop](https://claude.ai/download), [Claude Code](http
 
 ## Installation
 
-### Download and install — 30 seconds
+Choose the method that matches your setup:
+
+### Claude Desktop — plugin install
 
 1. **Download** [`dataslayer-marketing-skills.plugin`](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/dataslayer-marketing-skills.plugin)
-2. **Open** Claude Desktop
-3. **Drag** the file into the chat window
-4. **Click Install**
+2. **Open** Claude Desktop and click the **Customize** icon (briefcase) in the left sidebar
 
-That's it. All 7 skills, 4 agents, and the analysis engine are ready to use.
+   ![Customize panel](assets/step1-customize.png)
+
+3. Click **Skills** → then the **+** button at the top → **Upload plugin**
+
+   ![Upload plugin menu](assets/step2-skills-plus-menu.png)
+
+4. Drag the file into the upload area or click **Browse files** to select it, then click **Upload**
+
+   ![Upload dialog](assets/step3-upload-dialog.png)
+
+All 7 skills, 4 agents, and the analysis engine are ready to use.
 
 <!-- TODO: Add install demo GIF → ![Install in 30 seconds](assets/install-demo.gif) -->
 
 No terminal. No unzipping. No configuration.
-
-> Using claude.ai web or prefer to install only specific skills? See the [alternative methods](#individual-install) below.
 
 > **Next step:** connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching — or just paste your CSV/JSON data and start analyzing.
 
@@ -53,21 +61,55 @@ No terminal. No unzipping. No configuration.
 <a id="individual-install"></a>
 
 <details>
-<summary><strong>Alternative: install individual skills only</strong></summary>
+<summary><strong>Alternative: install individual skills only (Claude Desktop)</strong></summary>
 
 If you only want specific skills instead of the full suite:
 
 1. Download this repository as a ZIP from GitHub
 2. Unzip it — inside `skills/` you'll find one folder per skill
 3. Compress each skill folder individually (e.g., right-click `ds-paid-audit` → Compress)
-4. In Claude, go to **Customize → Skills → +** and upload each zip
+4. In Claude Desktop, go to **Customize → Skills → +** → **Upload a skill** and upload each zip
 
 > **Important:** Each zip must contain the skill folder with its `SKILL.md` inside — not loose files. You cannot upload the entire repository as a single zip.
 
 </details>
 
 <details>
-<summary><strong>Alternative: clone for Claude Code / Cursor / Windsurf (terminal)</strong></summary>
+<summary><strong>Alternative: install via marketplace (Claude Code)</strong></summary>
+
+If the plugin is available in a marketplace:
+
+```bash
+/plugin install dataslayer-marketing-skills@marketplace-name
+```
+
+Or add the marketplace first and then install:
+
+```bash
+/plugin marketplace add Dataslayer-AI/Marketing-skills
+/plugin install dataslayer-marketing-skills@dataslayer-ai-marketing-skills
+```
+
+Run `/reload-plugins` after installing. Skills are namespaced — try `/dataslayer-marketing-skills:ds-paid-audit`.
+
+</details>
+
+<details>
+<summary><strong>Alternative: install with --plugin-dir (Claude Code, local testing)</strong></summary>
+
+Clone the repo and load it directly:
+
+```bash
+git clone https://github.com/Dataslayer-AI/Marketing-skills.git
+claude --plugin-dir ./Marketing-skills
+```
+
+Skills are available immediately in that session. Use `/reload-plugins` if you make changes.
+
+</details>
+
+<details>
+<summary><strong>Alternative: manual copy (Claude Code / Cursor / Windsurf)</strong></summary>
 
 ```bash
 git clone https://github.com/Dataslayer-AI/Marketing-skills.git .marketing-skills-tmp
