@@ -1,0 +1,29 @@
+{
+  "name": "dataslayer-marketing-skills",
+  "version": "1.0.0",
+  "description": "Marketing analysis suite with 7 skills and 4 parallel agents — audit paid campaigns, find SEO opportunities, detect churn signals, and generate branded PDF reports. Powered by a tested analysis engine (ds_utils.py, 113 functions). Works automatically with Dataslayer MCP or manually with CSV/JSON data.",
+  "author": {
+    "name": "Dataslayer S.L.",
+    "url": "https://dataslayer.ai"
+  },
+  "homepage": "https://github.com/Dataslayer-AI/Marketing-skills",
+  "repository": "https://github.com/Dataslayer-AI/Marketing-skills",
+  "license": "MIT",
+  "keywords": [
+    "marketing",
+    "analytics",
+    "seo",
+    "google-ads",
+    "meta-ads",
+    "linkedin-ads",
+    "ga4",
+    "search-console",
+    "stripe",
+    "churn",
+    "reporting",
+    "pdf-reports",
+    "paid-media",
+    "content-performance",
+    "dataslayer"
+  ]
+}
