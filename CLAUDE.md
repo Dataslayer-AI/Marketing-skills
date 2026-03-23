@@ -11,7 +11,7 @@ or manual (user pastes CSV/JSON data). Same analysis engine either way.
 
 ```
 skills/          → Each subfolder is a skill (SKILL.md + optional scripts/)
-agents/          → Each subfolder is a subagent (AGENT.md) used by ds-brain
+agents/          → Each .md file is a subagent used by ds-brain
 scripts/         → Shared utilities (ds_utils.py) and tests
 reports/         → Generated PDFs (gitignored, local only)
 .agents/         → Business context file (gitignored, user-specific)

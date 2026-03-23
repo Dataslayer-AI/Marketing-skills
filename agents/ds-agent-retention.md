@@ -5,7 +5,7 @@ description: >
   Stripe (and optionally internal database) via Dataslayer MCP.
   Returns structured findings only, no interpretation or recommendations.
 model: sonnet
-allowed-tools: >
+tools: >
   Bash(python *ds_utils.py *),
   mcp__*__natural_to_data,
   mcp__*__check_task_id,

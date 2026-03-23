@@ -33,26 +33,19 @@ Compatible with [Claude Desktop](https://claude.ai/download) (Cowork), [Claude C
 
 Choose the method that matches your setup:
 
-### Claude Desktop — plugin install
+### Cowork (Claude Desktop) — plugin install
 
-1. **Download** [`dataslayer-marketing-skills.plugin`](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/dataslayer-marketing-skills.plugin)
-2. **Open** Claude Desktop and click the **Customize** icon (briefcase) in the left sidebar
-
-   ![Customize panel](assets/step1-customize.png)
-
-3. Click **Skills** → then the **+** button at the top → **Upload plugin**
-
-   ![Upload plugin menu](assets/step2-skills-plus-menu.png)
-
-4. Drag the file into the upload area or click **Browse files** to select it, then click **Upload**
-
-   ![Upload dialog](assets/step3-upload-dialog.png)
+1. **Download** [`dataslayer-marketing-skills.zip`](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/dataslayer-marketing-skills.zip)
+2. **Open** Claude Desktop (Cowork) and click **Customize** in the left sidebar
+3. Under **Personal plugins**, click the **+** button
+4. Select **Upload plugin**
+5. Drag the `.zip` file into the upload area or click **Browse files** to select it, then click **Upload**
 
 All 7 skills, 4 agents, and the analysis engine are ready to use.
 
-<!-- TODO: Add install demo GIF → ![Install in 30 seconds](assets/install-demo.gif) -->
-
 No terminal. No unzipping. No configuration.
+
+> **Note:** The `.zip` extension is required — Claude Desktop does not accept `.plugin` files ([known issue](https://github.com/anthropics/claude-code/issues/28337)). If you want to install individual skills instead of the full plugin, see the [alternative methods](#individual-install) below.
 
 > **Next step:** connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching — or just paste your CSV/JSON data and start analyzing.
 
@@ -61,16 +54,16 @@ No terminal. No unzipping. No configuration.
 <a id="individual-install"></a>
 
 <details>
-<summary><strong>Alternative: install individual skills only (Claude Desktop)</strong></summary>
+<summary><strong>Alternative: install individual skills only (Cowork)</strong></summary>
 
-If you only want specific skills instead of the full suite:
+If you only want specific skills instead of the full plugin:
 
 1. Download this repository as a ZIP from GitHub
 2. Unzip it — inside `skills/` you'll find one folder per skill
 3. Compress each skill folder individually (e.g., right-click `ds-paid-audit` → Compress)
-4. In Claude Desktop, go to **Customize → Skills → +** → **Upload a skill** and upload each zip
+4. In Cowork, go to **Customize → Skills → + → Upload skill** and upload each `.zip`
 
-> **Important:** Each zip must contain the skill folder with its `SKILL.md` inside — not loose files. You cannot upload the entire repository as a single zip.
+> **Important:** Each zip must contain exactly one `SKILL.md` file. The "Upload skill" option only accepts one skill per zip — use "Upload plugin" under **Personal plugins → +** to install the full suite at once.
 
 </details>
 
