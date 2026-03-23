@@ -10,7 +10,10 @@ Compatible with [Claude Desktop](https://claude.ai/download) (Cowork), [Claude C
 
 ## Table of contents
 
-- [Installation](#installation) — multiple methods, all under 2 minutes
+- [Installation](#installation) — plugin vs individual skills, where and how
+  - [Plugin install (Cowork)](#option-1--full-plugin-cowork-only)
+  - [Individual skills (any plan)](#option-2--individual-skills-any-plan)
+  - [Claude Code (terminal)](#option-3--claude-code-terminal)
 - [Two ways to use](#two-ways-to-use-these-skills)
 - [What is Dataslayer](#what-is-dataslayer)
 - [Why this is different](#why-this-is-different-from-every-other-marketing-skills-repo)
@@ -31,52 +34,88 @@ Compatible with [Claude Desktop](https://claude.ai/download) (Cowork), [Claude C
 
 ## Installation
 
-Choose the method that matches your setup:
+### Plugin vs individual skills — what's the difference?
 
-### Cowork (Claude Desktop) — plugin install
+| | **Plugin** (1 file, everything included) | **Individual skills** (1 file per skill) |
+|---|---|---|
+| **What you get** | All 7 skills + 4 agents + analysis engine | One skill at a time |
+| **File** | [`dataslayer-marketing-skills.zip`](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/dataslayer-marketing-skills.zip) | See table below |
+| **Where it works** | Claude Desktop with **Cowork** plan | claude.ai web, Claude Desktop (any plan) |
+| **Upload path** | Customize → **Personal plugins → + → Upload plugin** | Customize → **Skills → + → Upload skill** |
+
+> Don't know which to choose? If you have Cowork, use the **plugin** — it's one download and you get everything. If not, install the **individual skills** you need.
+
+---
+
+<a id="option-1"></a>
+
+### Option 1 — Full plugin (Cowork only)
+
+**Requires:** Claude Desktop with a [Cowork](https://claude.ai/cowork) plan.
 
 1. **Download** [`dataslayer-marketing-skills.zip`](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/dataslayer-marketing-skills.zip)
-2. **Open** Claude Desktop (Cowork) and click **Customize** in the left sidebar
-3. Under **Personal plugins**, click the **+** button
-4. Select **Upload plugin**
-5. Drag the `.zip` file into the upload area or click **Browse files** to select it, then click **Upload**
+2. Open Claude Desktop → click **Customize** in the left sidebar
+3. Under **Personal plugins**, click the **+** button → **Upload plugin**
 
-All 7 skills, 4 agents, and the analysis engine are ready to use.
+   ![Customize panel — click + next to Personal plugins](assets/plugin-install-personal-plugins.png)
 
-No terminal. No unzipping. No configuration.
+4. Select the `.zip` file and click **Upload**
 
-> **Note:** The `.zip` extension is required — Claude Desktop does not accept `.plugin` files ([known issue](https://github.com/anthropics/claude-code/issues/28337)). If you want to install individual skills instead of the full plugin, see the [alternative methods](#individual-install) below.
+Done — all 7 skills, 4 agents, and the analysis engine are ready.
 
-> **Next step:** connect the [Dataslayer MCP](https://dataslayer.ai/mcp) for automatic data fetching — or just paste your CSV/JSON data and start analyzing.
+> **Note:** The file must have a `.zip` extension — `.plugin` is not accepted ([known issue](https://github.com/anthropics/claude-code/issues/28337)).
 
 ---
 
 <a id="individual-install"></a>
+<a id="option-2"></a>
+
+### Option 2 — Individual skills (any plan)
+
+**Works on:** claude.ai web and Claude Desktop — **no Cowork required**.
+
+1. Download the skill you need from the table below
+2. Go to **Customize → Skills → +** → **Upload skill**
+
+   ![Skills section — click + then Upload skill](assets/skill-install-skills-menu.png)
+
+3. Select the `.zip` file and click **Upload**
+4. Repeat for each skill you want
+
+| Skill | What it does | Download |
+|---|---|---|
+| **ds-brain** | Cross-functional strategic analysis across all channels | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-brain.zip) |
+| **ds-paid-audit** | Audit Google Ads, Meta Ads, LinkedIn Ads campaigns | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-paid-audit.zip) |
+| **ds-seo-weekly** | Weekly SEO performance and ranking opportunities | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-seo-weekly.zip) |
+| **ds-content-perf** | Blog and content performance vs conversions | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-content-perf.zip) |
+| **ds-channel-report** | Channel-by-channel performance report | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-channel-report.zip) |
+| **ds-churn-signals** | Detect accounts at risk of churning | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-churn-signals.zip) |
+| **ds-report-pdf** | Generate branded PDF reports for clients | [Download .zip](https://github.com/Dataslayer-AI/Marketing-skills/raw/main/individual-skills/ds-report-pdf.zip) |
+
+> **Tip:** Each `.zip` contains exactly one skill. The "Upload skill" dialog only accepts one `SKILL.md` per file.
+
+---
+
+<a id="option-3"></a>
+
+### Option 3 — Claude Code (terminal)
+
+**Works on:** [Claude Code](https://code.claude.com), Cursor, Windsurf.
 
 <details>
-<summary><strong>Alternative: install individual skills only (Cowork)</strong></summary>
+<summary><strong>Install with --plugin-dir (recommended for development)</strong></summary>
 
-If you only want specific skills instead of the full plugin:
+```bash
+git clone https://github.com/Dataslayer-AI/Marketing-skills.git
+claude --plugin-dir ./Marketing-skills
+```
 
-1. Download this repository as a ZIP from GitHub
-2. Unzip it — inside `skills/` you'll find one folder per skill
-3. Compress each skill folder individually (e.g., right-click `ds-paid-audit` → Compress)
-4. In Cowork, go to **Customize → Skills → + → Upload skill** and upload each `.zip`
-
-> **Important:** Each zip must contain exactly one `SKILL.md` file. The "Upload skill" option only accepts one skill per zip — use "Upload plugin" under **Personal plugins → +** to install the full suite at once.
+Skills are available immediately. Use `/reload-plugins` if you make changes.
 
 </details>
 
 <details>
-<summary><strong>Alternative: install via marketplace (Claude Code)</strong></summary>
-
-If the plugin is available in a marketplace:
-
-```bash
-/plugin install dataslayer-marketing-skills@marketplace-name
-```
-
-Or add the marketplace first and then install:
+<summary><strong>Install via marketplace</strong></summary>
 
 ```bash
 /plugin marketplace add Dataslayer-AI/Marketing-skills
@@ -88,21 +127,7 @@ Run `/reload-plugins` after installing. Skills are namespaced — try `/dataslay
 </details>
 
 <details>
-<summary><strong>Alternative: install with --plugin-dir (Claude Code, local testing)</strong></summary>
-
-Clone the repo and load it directly:
-
-```bash
-git clone https://github.com/Dataslayer-AI/Marketing-skills.git
-claude --plugin-dir ./Marketing-skills
-```
-
-Skills are available immediately in that session. Use `/reload-plugins` if you make changes.
-
-</details>
-
-<details>
-<summary><strong>Alternative: manual copy (Claude Code / Cursor / Windsurf)</strong></summary>
+<summary><strong>Manual copy (Claude Code / Cursor / Windsurf)</strong></summary>
 
 ```bash
 git clone https://github.com/Dataslayer-AI/Marketing-skills.git .marketing-skills-tmp
